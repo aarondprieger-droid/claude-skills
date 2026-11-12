@@ -1,0 +1,139 @@
+# Manual Test Cases Template
+
+Canonical format for `manual-test-cases.md`, produced by `sdlc-05-roku-manual-tests`
+(Phase 5). Modelled on the CBSENTAPPS-1627 file at
+`.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/manual-test-cases.md`.
+
+Rules for filling it in:
+- Delete any section that does not apply (e.g. no regression cases). Never leave placeholder text.
+- Section letters (A, B, C…) group cases by behaviour. TC numbers run continuously across sections and are never reused.
+- Each case's checkbox block is left **unchecked**. The human ticks them while running the case on a device.
+- Reference code by function/file name, not line number (lines drift).
+- Write for a QA engineer who has the device and the build but has not read the code.
+
+---
+
+## Template
+
+````markdown
+# Manual test cases: [TICKET-ID] — [Ticket summary]
+
+These cases cover the changes in this ticket:
+- [Behaviour or code area 1: `file.brs` `functionName()`, …]
+- [Behaviour or code area 2]
+- [...]
+
+[One line on why these are manual, e.g. "Automated tests are deferred to the end of the epic (spec Q1). These cases are the verification for this ticket." or "These cover the runtime-only ACs that roca cannot test."]
+
+---
+
+## Setup
+
+**Build:** [How to sideload — environment, manifest/config flags, debug console port, anything already set in the working tree.]
+
+**[The states / preconditions]:** [Table or list of the distinct launch states the cases refer to, and how to reach each one.]
+
+| State | How to reach it | Screen |
+|-------|-----------------|--------|
+| **[A]** — [name] | [data/config/auth conditions] | [screen] |
+
+**Levers per case:** [Config values, flags, API response fields, auth state, or device settings that steer a case toward a given outcome.]
+
+**Forcing [the hard-to-reach condition]:** [Ordered, easiest first. Typical options: a QA fixture you can wait on; the `proxy` skill (mitmproxy) rewriting a named API response; a throwaway local edit — and state clearly "Revert it before committing."]
+
+**Log lines to watch** (`logger().info` / `print`):
+- `[exact log text]`: [when it prints and what it tells you]
+
+**Tip:** [Anything that shortens the loop, e.g. lowering a timeout for cases that aren't about the timeout.]
+
+---
+
+## A. [Behaviour group] ([AC-N / review R-N refs])
+
+### TC-1 — [State / path] → [expected outcome, in one line]
+**Setup:** [Preconditions specific to this case; refer to Setup states by name.]
+**Steps:**
+1. [Action]
+2. [Action]
+3. [Observation to make]
+
+**Expected:**
+- [Observable result, including exact log lines and on-screen text]
+- [Negative expectation — what must NOT happen (black frame, duplicate screen, stuck overlay, extra log line)]
+
+- [ ] Passed
+- [ ] Failed
+
+### TC-2 — [...]
+**Setup:** Same as TC-1, but [difference].
+**Steps:** Same as TC-1.
+**Expected:**
+- [...]
+
+- [ ] Passed
+- [ ] Failed
+
+---
+
+## B. [Next group]
+
+[Shared setup for the group, if several cases use it.]
+
+### TC-N — [...]
+[...]
+
+---
+
+## [Cancel / teardown / interruption group]
+
+For each case, [shared action]. 
+
+**Expected for every case in this section:**
+- [Shared expectation]
+
+### TC-N — [Interruption 1]
+- [ ] Passed
+- [ ] Failed
+
+---
+
+## Regression checks
+
+### TC-N — [Existing flow] is unaffected
+**Steps:** [...]
+**Expected:** [Behaves exactly as before this ticket.]
+- [ ] Passed
+- [ ] Failed
+
+---
+
+## Priority order if time-constrained
+
+1. **TC-N, TC-N:** [the core happy path(s)]
+2. **TC-N, TC-N:** [the highest-risk new code, e.g. review-fix paths]
+3. **TC-N…:** [teardown / cancel]
+4. **TC-N…:** [config / bounds]
+5. Everything else.
+
+## Remaining for sign-off
+
+- [ ] All priority 1-3 cases pass on at least one device
+- [ ] [Coverage gap to close, e.g. legacy host screen covered]
+- [ ] [Open product/config question to confirm]
+- [ ] Any throwaway "force" edits reverted before commit
+````
+
+---
+
+## Case-writing conventions
+
+| Element | Convention |
+|---------|-----------|
+| Title | `TC-N — [path/state] → [outcome]`; one line, scannable |
+| Setup | Name states from the Setup section; never repeat the full recipe |
+| Steps | Numbered, one action each, ending with what to watch. Use "Same as TC-N" for repeats |
+| Expected | Bullets. Quote exact log lines/on-screen text in backticks. Always include at least one "must not" bullet where a failure mode is known |
+| Result block | One `- [ ] Passed` per variant (e.g. per host screen) plus `- [ ] Failed`; add `/ N/A` when a case depends on optional hardware/config |
+| Value capture | Where a value must be recorded (e.g. random delays), use `- [ ] Passed — values: ___ ___ ___` |
+| Traceability | Mention the AC (`AC-4`), review finding (`review R-2`), or spec question (`spec Q5`) the case exists for, in the section heading or the relevant bullet |
+| Optional cases | Mark `(optional)` or `(config-dependent)` in the title and explain the dependency in Setup |

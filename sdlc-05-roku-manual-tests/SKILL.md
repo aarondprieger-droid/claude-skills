@@ -1,0 +1,203 @@
+---
+name: sdlc-05-roku-manual-tests
+description: >
+  Phase 5 of the Roku ticket-to-PR SDLC. Takes the human-approved code review
+  from sdlc-04-roku-code-reviewer and generates manual on-device test cases for the
+  ticket — covering every acceptance criterion, the runtime-only ACs the review
+  carried forward, the findings fixed in review, and regression risks — and
+  writes them to manual-test-cases.md for the human to run on a Roku. Use this
+  skill whenever the user approves a Phase 4 code review and says anything like
+  "write manual test cases", "generate manual tests", "start Phase 5", "QA
+  plan", "proceed to manual testing", or "LGTM" after a code review. Always
+  runs after sdlc-04-roku-code-reviewer and before sdlc-06-roku-test-validator. Never proceed
+  to Phase 6 without explicit human approval of the test cases.
+---
+
+# Skill: sdlc-05-roku-manual-tests
+
+Phase 5 of the Roku Ticket-to-PR SDLC. Turns the approved spec, plan, and
+review report into a runnable, device-level checklist: `manual-test-cases.md`.
+This covers behaviour that roca cannot prove — focus, rendering, playback,
+navigation, timing, and multi-screen flows.
+
+**Pipeline position:** Phase 5 of 7 → receives approved code review → output feeds `sdlc-06-roku-test-validator`
+
+**Output format:** `05-manual-test-cases-template.md`, modelled on the
+CBSENTAPPS-1627 `manual-test-cases.md`.
+
+**Hard constraints:**
+- This skill **writes test cases; it does not run them.** The human executes
+  them on a device and ticks the result boxes. Leave every result box unchecked.
+- Do not modify source code. The only throwaway edits are ones the cases
+  describe for the human ("force active"), clearly marked for revert.
+- Every case must be traceable to an AC, a review finding, or a regression risk.
+  Do not invent behaviour the ticket doesn't change.
+- Cases must be executable by someone who has the device and build but has not
+  read the code.
+
+---
+
+## Step 0 — Load context
+
+```
+{EFFORT-DIR}/spec.md            ← ACs, resolved open questions, boundaries
+{EFFORT-DIR}/plan.md            ← file/function changes, Manual QA items, test surface
+{EFFORT-DIR}/review-report.md   ← runtime-only ACs, fixed findings (R-N), deferred findings
+{EFFORT-DIR}/deviations.md      ← plan deviations (may not exist)
+```
+
+Extract:
+- **Every AC** (GIVEN/WHEN/THEN) from the spec, plus resolved open questions
+  that define behaviour (cite them as `spec Q#`).
+- **Manual QA items** listed in the plan's test surface.
+- From the review report: **runtime-only ACs** (⬜), **findings fixed** in
+  Phase 4 (each a real bug — a case should prove it stays fixed), and
+  **deferred findings** (a case may confirm the known gap is acceptable).
+- From deviations: behaviour that differs from the plan.
+
+If spec or review report is missing, ask the user to confirm the ticket ID.
+Do not guess. If the review report is 🔴 BLOCKED, stop and direct the human
+back to Phase 4.
+
+---
+
+## Step 1 — Read the implementation
+
+Read the changed code (the change set from the review report's "Change set"
+table) **in full**. You are looking for what a tester needs to know that the
+spec doesn't say:
+
+- **Entry points and launch states** — how does a user reach each new code
+  path? What data, config, or auth state selects each branch?
+- **Levers** — remote config keys, API response fields, feature flags,
+  manifest values, sign-in state that steer outcomes.
+- **Observable signals** — `logger()` / `print` lines (copy the exact text),
+  on-screen text, overlays, focus changes, screen-stack changes.
+- **Teardown and cancel paths** — Back, Home, channel change, screen covered
+  and uncovered, timer/observer cleanup.
+- **Defaults, bounds, and bad-input fallbacks** — clamps, `invalid` guards,
+  type coercion.
+- **Every branch the diff adds** — each `if` / `else` / early return that a
+  user can reach is a candidate case or a sub-variant.
+
+---
+
+## Step 2 — Plan the cases
+
+Build the coverage map before writing prose. Each AC, runtime-only AC, fixed
+finding, and manual-QA item from Step 0 must map to ≥ 1 case.
+
+### 2a. Groups
+
+Organise cases into lettered sections by behaviour, in this order where applicable:
+
+1. **Happy paths** — one case per distinct path/state through the main flow
+2. **Alternate actors/conditions** — e.g. unauthorized user, different content
+   type, different host screen
+3. **Config and bounds** — defaults, overrides, zero/negative/oversized/wrong-type values
+4. **Display and teardown** — what appears, holds, and is fully gone afterwards
+5. **Cancel and interruption** — Back, Home, channel change, stacked screens
+6. **Regression** — adjacent existing flows that share code and must be unchanged
+
+### 2b. Case design rules
+
+- **One behaviour per case.** Use "Same as TC-N, but …" for variants rather
+  than copying steps.
+- **Test the code review fixes.** For every fixed Critical/Required finding
+  with user-visible impact, write a case that reproduces the original failure
+  scenario and expects the fixed behaviour. Reference it as `review R-N`.
+- **Include "must not" expectations** wherever a failure mode is known: black
+  frame, duplicate screen, stuck overlay, leaked log line, restarted stream.
+- **Mark optional cases** (extra hardware, specific config) as optional/N/A-able.
+- **Don't duplicate roca.** Skip logic that the plan's test surface already
+  covers with a unit test, unless the *integration* is the risk.
+- **Host-screen / variant coverage.** If a change is hosted on several screens
+  (or behind a feature flag with on/off paths), add a result checkbox per
+  variant instead of a case per variant, unless steps differ.
+
+### 2c. Priority and sign-off
+
+Rank cases into a "Priority order if time-constrained" list: core happy
+paths → highest-risk new code (review-fix paths) → teardown/cancel →
+config/bounds → everything else.
+
+Build the "Remaining for sign-off" list: priority gate, variant coverage
+gaps, open product/config questions from the spec, and "throwaway edits
+reverted before commit" if any case uses one.
+
+---
+
+## Step 3 — Produce manual-test-cases.md
+
+Write the file using `05-manual-test-cases-template.md`: title, scope
+preamble, **Setup** (build, states table, levers, forcing techniques, log
+lines, tips), lettered sections of `TC-N` cases, priority order, sign-off.
+
+Setup guidance:
+- State **how to force hard-to-reach conditions**, easiest first: a QA
+  fixture to wait on → the `proxy` skill (mitmproxy) rewriting a named API
+  response → a throwaway local edit (state the function and "revert before
+  committing").
+- Quote log lines and on-screen text **exactly** as they appear in the code.
+- Mention the `sideload` skill for build/deploy rather than repeating its steps.
+
+Save to:
+```
+{EFFORT-DIR}/manual-test-cases.md
+```
+
+Self-check before presenting:
+- [ ] Every AC maps to ≥ 1 case; every runtime-only AC and fixed finding has a case
+- [ ] No case relies on a code detail the Setup section doesn't explain
+- [ ] Log lines / strings match the source
+- [ ] TC numbers are continuous and unique; all result boxes unchecked
+- [ ] No placeholder text remains
+
+---
+
+## Step 4 — Present for Checkpoint 5 approval
+
+```
+## Checkpoint 5 — Manual test cases
+
+Manual test cases written for [TICKET-ID].
+
+**Cases:**            [N] across [N] sections
+**AC coverage:**      [N]/[M] ACs covered ([N] runtime-only ACs included)
+**Review fixes:**     [N]/[M] fixed findings have a regression case
+**Priority cases:**   TC-[a], TC-[b], … (run these first)
+**Needs special setup:** [e.g. mitmproxy rewrite, two devices, signed-out account]
+
+Full file at: [EFFORT-DIR]/manual-test-cases.md
+
+To approve and proceed to Phase 6 (automated tests & validation), reply: "approved" or "LGTM"
+To request changes, describe what to add, remove, or reword and I'll update and re-present.
+```
+
+The checkpoint approves **the content of the test cases**, not their
+execution results. Running them on a device can happen in parallel with
+Phase 6; unchecked boxes do not block the pipeline. `sdlc-07-github-pr-stager`
+carries the file and its sign-off checklist into the PR's Manual QA section.
+
+**Do not proceed to `sdlc-06-roku-test-validator` until the human explicitly approves.**
+Follow `sdlc-08-checkpoint-gate` for approvals, change requests, and ambiguity.
+
+---
+
+## Error handling
+
+| Situation | Action |
+|-----------|--------|
+| Spec or review report missing | Ask the human to confirm the ticket ID. Do not guess. |
+| Review report is 🔴 BLOCKED | Stop; direct the human back to Phase 4. |
+| An AC has no observable on-device behaviour | Note it in the case list as "not manually verifiable" with the reason; do not write a vacuous case. |
+| Can't determine exact log text or UI string from the code | Read the source again; if still unknown, describe the behaviour without quoting and flag it in the checkpoint summary. |
+| A launch state can't be reached without backend changes | Document the proxy/forcing technique that does work; if none, mark the dependent cases optional and list the gap under "Remaining for sign-off". |
+| A manual-test-cases.md already exists | Ask whether to replace or extend. Preserve any ticked result boxes when extending. |
+| Writing the cases reveals a likely bug in the code | Do not fix it here. Report it to the human and recommend returning to Phase 4. |
+
+---
+
+## Reference files
+
+- `05-manual-test-cases-template.md` — Canonical `manual-test-cases.md` format and case-writing conventions (read during Step 3)

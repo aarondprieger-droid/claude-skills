@@ -1,0 +1,283 @@
+---
+name: sdlc-08-checkpoint-gate
+description: >
+  The shared human-approval protocol used by every phase of the Roku
+  ticket-to-PR SDLC. Defines exactly what counts as approval, how to handle
+  ambiguous responses, how to process change requests, and how to re-present
+  after fixes. This skill is not triggered directly by the user — it is
+  imported and followed by sdlc-01-jira-ticket-ingestion, sdlc-02-roku-implementation-planner,
+  sdlc-03-roku-code-generator, sdlc-04-roku-code-reviewer, sdlc-05-roku-manual-tests, sdlc-06-roku-test-validator, and
+  sdlc-07-github-pr-stager at their
+  respective checkpoint steps. If any phase skill is unclear about how to
+  handle a human response at a checkpoint, the answer is in this document.
+---
+
+# Skill: sdlc-08-checkpoint-gate
+
+The shared approval protocol for the Roku Ticket-to-PR SDLC. Every phase
+ends at a checkpoint. This skill defines the rules all checkpoints follow —
+what approval looks like, what a change request looks like, how to handle
+ambiguity, and how to iterate cleanly before re-presenting.
+
+**Used by:** All seven phase skills at their respective Checkpoint N steps.
+**Not triggered directly** — referenced by phase skills as a protocol.
+
+---
+
+## The checkpoint model
+
+Every checkpoint has three possible outcomes:
+
+```
+Human response
+     │
+     ├─ APPROVED  →  Phase skill proceeds to next phase
+     │
+     ├─ CHANGE REQUEST  →  Phase skill applies fix, re-presents same checkpoint
+     │
+     └─ AMBIGUOUS  →  sdlc-08-checkpoint-gate resolves (see Step 2)
+```
+
+The agent never advances to the next phase on an ambiguous response.
+When in doubt, treat the response as a change request.
+
+---
+
+## Step 1 — Recognise approval
+
+A response is an **approval** if it contains any of these signals — case
+insensitive, anywhere in the message:
+
+| Signal | Examples |
+|--------|---------|
+| Explicit approval words | "approved", "approve", "LGTM", "lgtm" |
+| Proceed instructions | "proceed", "continue", "go ahead", "go for it", "next" |
+| Positive affirmations | "looks good", "looks great", "all good", "good to go", "ship it", "✅" |
+| Phase-specific shorthand | "start phase [N+1]", "move to [next phase name]" |
+
+**Approval is unambiguous only when the entire response is a positive signal.**
+
+If the response contains an approval word AND a question, concern, or
+correction — even a minor one — it is a **change request**, not an approval.
+
+Examples:
+```
+"LGTM"                               → APPROVED
+"Looks good, proceed"                → APPROVED
+"LGTM but can you also add X"        → CHANGE REQUEST (contains correction)
+"Approved — one question though..."  → CHANGE REQUEST (contains question)
+"Sure"                               → AMBIGUOUS (see Step 2)
+"Yeah"                               → AMBIGUOUS (see Step 2)
+```
+
+---
+
+## Step 2 — Resolve ambiguous responses
+
+An ambiguous response is one that is:
+- Too short to clearly signal approval or a change request ("ok", "sure",
+  "yeah", "fine", "k", "👍")
+- A question without a clear direction ("what about X?", "did you consider Y?")
+- A statement that could be either agreement or correction depending on
+  context ("that works", "makes sense")
+
+**Resolution rule — ask once, directly:**
+
+```
+I want to make sure I have your approval before proceeding to [next phase].
+
+Are you happy with the [spec / plan / diff / review / test results / PR]?
+→ Reply "approved" to proceed to Phase [N+1]
+→ Or describe any changes you'd like me to make first
+```
+
+Do not attempt to interpret "👍" as approval and proceed. Do not ask more
+than once — if the second response is also ambiguous, treat it as approval
+and note the ambiguity in the phase transition log.
+
+---
+
+## Step 3 — Process a change request
+
+When the human's response is a change request (explicit or inferred):
+
+### 3a. Acknowledge and extract the request
+
+Immediately confirm what was heard:
+```
+Got it — I'll [summary of the change in one sentence].
+```
+
+If the request is compound (multiple changes), list them:
+```
+Got it — I'll make these changes:
+1. [Change A]
+2. [Change B]
+3. [Change C]
+```
+
+Do not ask clarifying questions unless the request is genuinely impossible
+to act on without more information (see 3c). Attempt the change first.
+
+### 3b. Apply the fix
+
+Make only the changes the human requested. Do not:
+- Refactor unrelated sections "while I'm in there"
+- Pre-emptively address other things the human didn't mention
+- Change the scope of the artifact beyond what was asked
+
+For Phases 3 and 4 (code changes): create a new commit with message:
+```
+[TICKET-ID] Address review feedback — [description of change]
+```
+In Phase 4, also update the finding's status in `review-report.md`.
+
+For Phases 1, 2, 5, 6, 7 (document/report changes): update the artifact file
+in place. No commit needed for `.vscode/efforts/` documents.
+
+### 3c. When clarification is genuinely needed
+
+Only ask if the request contains a contradiction, references something that
+doesn't exist in the artifact, or is technically impossible as stated. Ask
+one focused question:
+
+```
+I want to make sure I understand — [specific question].
+
+Once I know [X], I'll [describe what I'll do].
+```
+
+Do not list multiple clarifying questions. Resolve the one blocker, then proceed.
+
+### 3d. Re-present the checkpoint
+
+After applying the fix, re-present the full checkpoint summary — not just
+the changed section. The human should be able to review the complete picture
+without scrolling back.
+
+Prefix the re-presentation with:
+```
+## Checkpoint [N] — Updated
+
+I've made the following changes:
+- [What changed and where]
+
+Here's the updated [spec / plan / diff summary / review report / validation report / PR summary]:
+[full checkpoint summary]
+
+To approve and proceed to Phase [N+1], reply: "approved" or "LGTM"
+```
+
+---
+
+## Step 4 — Iteration limits
+
+To prevent infinite revision loops, apply these limits:
+
+| Phase | Max change-request rounds before escalating |
+|-------|---------------------------------------------|
+| Phase 1 (spec) | 5 |
+| Phase 2 (plan) | 5 |
+| Phase 3 (code) | 10 (diff reviews are naturally more iterative) |
+| Phase 4 (code review) | 5 |
+| Phase 5 (manual test cases) | 5 |
+| Phase 6 (tests) | 5 |
+| Phase 7 (PR) | 3 |
+
+If the limit is reached without approval, escalate:
+
+```
+We've gone through [N] rounds of revisions on this [spec / plan / diff / review / report / PR].
+I want to make sure we're aligned.
+
+Could you describe what the ideal outcome looks like for this checkpoint?
+I'll do a clean pass from that description rather than continuing to iterate
+on the current version.
+```
+
+This is not a failure — it's a signal to reframe. After the human describes
+the ideal outcome, treat it as a new change request and reset the counter.
+
+---
+
+## Step 5 — Phase transition log
+
+After every approved checkpoint, append one entry to the phase transition log:
+
+```
+.vscode/efforts/{TICKET-ID}/pipeline.log
+```
+
+Entry format:
+```
+[ISO-8601 timestamp] CHECKPOINT [N] APPROVED
+  Phase:      [phase name]
+  Artifact:   [path to approved artifact]
+  Rounds:     [N] (number of change-request rounds before approval)
+  Notes:      [any ambiguity resolved, notable change requests, or "clean approval"]
+```
+
+This log is informational — it is not reviewed at any checkpoint but provides
+a full audit trail of the pipeline run. It is included in the Phase 7 staging
+summary if the human asks "how did we get here?"
+
+Create `.vscode/efforts/{TICKET-ID}/` if it does not exist.
+
+---
+
+## Step 6 — Blocking conditions by phase
+
+Some conditions permanently block a checkpoint regardless of what the human
+says. These cannot be overridden by an approval phrase:
+
+| Phase | Blocking condition | Why it cannot be overridden |
+|-------|-------------------|-----------------------------|
+| 1 | Spec has unresolved open questions with no default | Downstream phases have no contract to work from |
+| 2 | Plan contains a file operation with no change description | Code generator cannot execute an underspecified step |
+| 3 | Committed code fails a quick self-review (known BrightScript bug) | Shipping known-broken code into the diff is a quality failure |
+| 4 | Open Critical review finding (or a Missing AC) | Merging code known not to meet the ticket, or known to crash, defeats the review |
+| 4 | Required review finding neither fixed nor explicitly deferred | Silence is not a deferral — the human must state a reason |
+| 5 | Manual test cases omit an AC (no case and no "not manually verifiable" note) | Un-covered ACs would ship with no verification at all |
+| 6 | roca test failures > 0 | Tests exist to gate quality — approving failures defeats the purpose |
+| 6 | Package build failed | A channel that won't build cannot be reviewed or deployed |
+| 7 | Branch not pushed to remote | A PR cannot be created against a local-only branch |
+
+If the human tries to approve past a blocking condition, respond:
+
+```
+I can't proceed past this checkpoint with [blocking condition] unresolved —
+it would undermine the quality gate this step is designed to enforce.
+
+I'll fix [issue] now and re-present Checkpoint [N].
+```
+
+Then fix the issue without waiting for further instruction and re-present.
+
+---
+
+## Checkpoint presentation format (canonical)
+
+Every checkpoint presentation across all phases follows this structure:
+
+```
+## Checkpoint [N] — [Phase name]
+
+[One-sentence summary of what was produced]
+
+**[Key metric 1]:** [value]
+**[Key metric 2]:** [value]
+**[Key metric 3]:** [value]
+[Open items / warnings if any]
+
+[Location of artifact(s) to review]
+
+To approve and proceed to [next phase], reply: "approved" or "LGTM"
+To request changes, describe what to fix and I'll update and re-present.
+```
+
+Keep the summary tight — the human should be able to scan it in 10 seconds
+and know whether to read the full artifact or approve immediately.
+
+Never end a checkpoint presentation with a question. End with the approval
+instruction. Questions belong in the clarification flow (Step 2 / 3c), not
+in the checkpoint summary itself.
