@@ -4,7 +4,9 @@ description: >
   The shared human-approval protocol used by every phase of the Roku
   ticket-to-PR SDLC. Defines exactly what counts as approval, how to handle
   ambiguous responses, how to process change requests, and how to re-present
-  after fixes. This skill is not triggered directly by the user — it is
+  after fixes. Also defines the shared effort-folder ({EFFORT-DIR}) and
+  feature-branch conventions every phase uses to hand off artifacts. This
+  skill is not triggered directly by the user — it is
   imported and followed by sdlc-01-jira-ticket-ingestion, sdlc-02-roku-implementation-planner,
   sdlc-03-roku-code-generator, sdlc-04-roku-code-reviewer, sdlc-05-roku-manual-tests, sdlc-06-roku-test-validator, and
   sdlc-07-github-pr-stager at their
@@ -21,6 +23,77 @@ ambiguity, and how to iterate cleanly before re-presenting.
 
 **Used by:** All seven phase skills at their respective Checkpoint N steps.
 **Not triggered directly** — referenced by phase skills as a protocol.
+
+This file also defines the two conventions every phase shares — where the
+ticket's artifacts live and which branch the code lives on. Each phase hands
+its output to the next through these, so they are defined once here rather
+than per phase. If a phase skill shows a different path or branch rule, this
+section wins.
+
+---
+
+## Shared pipeline conventions
+
+### The effort folder — `{EFFORT-DIR}`
+
+Every artifact for a ticket (`ticket.md`, `spec.md`, `plan.md`,
+`deviations.md`, `review-report.md`, `manual-test-cases.md`,
+`validation-report.md`, `pipeline.log`) lives in one folder, referred to in
+all phase skills as `{EFFORT-DIR}`:
+
+```
+.vscode/efforts/[epic-<EPIC#>-<slug>/]<type>-<TICKET#>-<Short_Name>/
+```
+
+Example: `.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/`
+
+**Resolving it (every phase, before loading anything):**
+
+1. Take the ticket number from the key (`CBSENTAPPS-1627` → `1627`).
+2. Glob `.vscode/efforts/**/` for directories whose name contains that number
+   as a whole token — delimited by `-` or `_` (so `1627` does not match
+   `16270`). Ignore `epic-*` folders unless the ticket itself is the epic.
+3. **Exactly one match** → that is `{EFFORT-DIR}`. State the resolved path in
+   your first message of the phase so the human can catch a wrong match.
+4. **Several matches** → list them and ask which one. Do not pick.
+5. **No match:**
+   - Phase 1 creates it (see naming below).
+   - Phase 0 does not create it — it asks the human for the folder.
+   - Phases 2–7 never create it. A missing folder means an earlier phase did
+     not run; ask the human rather than starting a fresh, empty folder that
+     would silently lose the spec and plan.
+
+**Naming a new folder (Phase 1 only):** `<type>` is the lowercase Jira issue
+type (`story`, `bug`, `task`, `spike`, `epic`). `<Short_Name>` is 2–6 words
+from the summary in `Title_Case_With_Underscores`, with bracket prefixes such
+as `[CBS CTV] [Roku]` removed. If the parent epic already has a folder
+(`.vscode/efforts/epic-<EPIC#>*`), nest the new folder inside it.
+
+`.vscode/` is gitignored, so effort-folder files are never committed. They are
+the working record; the PR description is what reviewers see.
+
+### The feature branch
+
+Code for a ticket lives on exactly one feature branch, created by Phase 3 and
+carried through to Phase 7.
+
+| Item | Convention |
+|------|-----------|
+| Branch name | `feature/<TICKET-ID>-<short-slug>` (or `fix/…` for bugs), lowercase kebab-case slug of 2–5 words |
+| Base branch | `develop`, unless the plan names a different one |
+| Recorded in | `plan.md` → **Branch** section (written by Phase 2, confirmed by Phase 3) |
+| Commit message | `[<TICKET-ID>] <Verb> <what>` — imperative, ≤72 chars |
+
+Who commits what:
+
+| Phase | Commits |
+|-------|---------|
+| 3 | The planned code changes, before presenting Checkpoint 3 |
+| 4 | Review fixes, one commit per finding or logical group |
+| 6 | roca test files and any source fixes found by testing |
+| 7 | Nothing new — it pushes the branch and opens the PR |
+
+Phases 1, 2 and 5 write only effort-folder documents and never commit.
 
 ---
 
@@ -126,14 +199,17 @@ Make only the changes the human requested. Do not:
 - Pre-emptively address other things the human didn't mention
 - Change the scope of the artifact beyond what was asked
 
-For Phases 3 and 4 (code changes): create a new commit with message:
+For Phases 3, 4 and 6 (code or test changes on the feature branch): create a
+new commit with message:
 ```
 [TICKET-ID] Address review feedback — [description of change]
 ```
-In Phase 4, also update the finding's status in `review-report.md`.
+In Phase 4, also update the finding's status in `review-report.md`. In Phase
+6, also re-run the suite and update `validation-report.md`.
 
-For Phases 1, 2, 5, 6, 7 (document/report changes): update the artifact file
-in place. No commit needed for `.vscode/efforts/` documents.
+For Phases 1, 2, 5, 7 and the Phase 6 report (effort-folder documents): update
+the artifact file in `{EFFORT-DIR}` in place. No commit, because
+`.vscode/efforts/` is gitignored.
 
 ### 3c. When clarification is genuinely needed
 
@@ -205,7 +281,7 @@ the ideal outcome, treat it as a new change request and reset the counter.
 After every approved checkpoint, append one entry to the phase transition log:
 
 ```
-.vscode/efforts/{TICKET-ID}/pipeline.log
+{EFFORT-DIR}/pipeline.log
 ```
 
 Entry format:
@@ -221,7 +297,8 @@ This log is informational — it is not reviewed at any checkpoint but provides
 a full audit trail of the pipeline run. It is included in the Phase 7 staging
 summary if the human asks "how did we get here?"
 
-Create `.vscode/efforts/{TICKET-ID}/` if it does not exist.
+`{EFFORT-DIR}` always exists by this point (Phase 1 creates it). If it is
+missing, ask the human — see "Shared pipeline conventions".
 
 ---
 

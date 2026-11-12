@@ -31,8 +31,9 @@ description, correct reviewers, labels, and a linked, status-updated Jira ticket
 
 ## Step 0 — Load all artifacts
 
-This phase synthesises everything produced in Phases 1–6. Load all of these
-before doing anything:
+This phase synthesises everything produced in Phases 1–6. Resolve
+`{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline conventions",
+then load all of these before doing anything:
 
 ```
 {EFFORT-DIR}/spec.md              ← requirements, metadata, AC
@@ -46,8 +47,11 @@ before doing anything:
 From the spec, extract: ticket ID, ticket URL, ticket type, priority, summary,
 linked tickets, assignee, reporter.
 
-From the plan, extract: branch name, PR description skeleton, files changed list,
-test plan section, assumptions & deviations section.
+From the plan, extract: branch name and base branch (the **Branch** section),
+PR description skeleton, files changed list, test plan section, assumptions &
+deviations section. If the plan has no Branch section, use
+`git branch --show-current` and confirm it with the human before pushing —
+pushing the wrong branch is visible to the whole team.
 
 From the review report, extract: overall status (must be 🟢 or 🟡 — never
 proceed if 🔴), deferred findings (with reasons), runtime-only ACs.
@@ -71,9 +75,10 @@ the human back to Phase 4.
 Before opening a PR, the branch must exist on the remote.
 
 ```bash
-git status                          # confirm clean working tree
-git log --oneline develop..HEAD     # list commits ahead of develop
-git push origin [branch-name]       # push if not already pushed
+git branch --show-current                 # must equal the plan's branch
+git status                                # confirm clean working tree
+git log --oneline origin/[base]..HEAD     # list commits ahead of the base
+git push -u origin [branch-name]          # push if not already pushed
 ```
 
 Verify the push succeeded. If it fails (authentication error, remote rejected),
@@ -82,7 +87,8 @@ around push failures.
 
 Confirm:
 - Branch exists on `origin`
-- All commits from Phases 3–6 are included (code + review fixes + test files + report)
+- All commits from Phases 3–6 are included (code + review fixes + test files —
+  the effort-folder reports are not committed)
 - Working tree is clean (no uncommitted changes)
 
 If there are uncommitted changes, stop and list them. Ask the human whether to

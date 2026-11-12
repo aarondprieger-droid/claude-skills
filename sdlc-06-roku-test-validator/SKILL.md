@@ -32,7 +32,10 @@ package build), and produces a human-approved `validation-report.md`.
 
 ## Step 0 — Load context
 
-Load both artifact files before writing a single test:
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline
+conventions", and confirm you are on the plan's feature branch
+(`git branch --show-current`). Then load these artifacts before writing a
+single test:
 
 ```
 {EFFORT-DIR}/plan.md     ← test surface defined in Phase 2
@@ -253,18 +256,18 @@ A successful build produces a `.zip` file with no errors. Confirm:
 
 Assemble all results using the template in `references/validation-report-template.md`.
 
-Save to:
+Save to the effort folder, next to the other phase artifacts. This is where
+`sdlc-07-github-pr-stager` reads it:
 ```
-.agent/reports/[TICKET-ID]-validation-report.md
+{EFFORT-DIR}/validation-report.md
 ```
 
-(Create `.agent/reports/` if it does not exist.)
-
-Commit the test files and the report together:
+Commit the test files on the feature branch. Don't commit the report: it lives
+in `.vscode/` (gitignored) like every other effort artifact, and Phase 7 puts
+its results into the PR description.
 ```bash
-git add source/__tests__/[ComponentName].test.brs
-git add .agent/reports/[TICKET-ID]-validation-report.md
-git commit -m "[TICKET-ID] Add roca tests and validation report"
+git add <each test file you wrote>
+git commit -m "[TICKET-ID] Add roca tests"
 ```
 
 ---
@@ -296,7 +299,7 @@ Validation complete for [TICKET-ID]. Overall status: [🟢 PASSING | 🟡 PASSIN
 **Lint warnings:** [N] (listed in report — review but not blocking)
 **Manual QA items:** [N] (listed in report — verify on device after merge)
 
-Full report at: .agent/reports/[TICKET-ID]-validation-report.md
+Full report at: [EFFORT-DIR]/validation-report.md
 
 [If 🔴 BLOCKED:]
   ❌ Cannot proceed until failures are fixed. I'll address them now.

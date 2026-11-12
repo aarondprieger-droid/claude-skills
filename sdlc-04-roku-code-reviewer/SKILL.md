@@ -46,7 +46,8 @@ pipeline; where they differ, this file wins.
 
 ## Step 0 — Load context
 
-Load all artifacts before reading any code:
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline
+conventions", then load all artifacts before reading any code:
 
 ```
 {EFFORT-DIR}/spec.md         ← AC assertions (ground truth)
@@ -71,19 +72,30 @@ Also load the Roku-specific checklists this review applies:
 
 ## Step 1 — Collect the change set
 
+Take the branch name and base branch from the plan's **Branch** section (see
+`sdlc-08-checkpoint-gate` → "Shared pipeline conventions"). Confirm you are on
+that branch first. If `git branch --show-current` names a different branch,
+stop and ask, because reviewing the wrong branch produces a confident report
+about the wrong code.
+
 The change set is everything on the branch that is not on the base branch,
 plus anything uncommitted:
 
 ```bash
+git branch --show-current                  # must equal the plan's branch
 git fetch origin
-git diff --stat origin/develop...HEAD   # committed changes on the branch
-git diff --stat HEAD                    # uncommitted changes
-git status --porcelain                  # untracked files
+git diff --stat origin/<base>...HEAD       # committed changes on the branch
+git diff --stat HEAD                       # uncommitted changes
+git status --porcelain                     # untracked files
 ```
 
-Use the base branch from the plan if it names one; otherwise `develop` (the
-same target `sdlc-07-github-pr-stager` uses). If `develop` does not exist on the
-remote, use the remote default branch and note it in the report.
+Phase 3 commits its work, so uncommitted or untracked source changes at this
+point are unexpected. Include them in the review, but list them in the
+report.
+
+If the plan has no Branch section, use `develop` as the base (the same target
+`sdlc-07-github-pr-stager` uses). If `develop` does not exist on the remote,
+use the remote default branch and note it in the report.
 
 Read each changed file **in full**, not just the hunks — context around a
 hunk is where observer leaks, missing guards, and scope bugs hide.

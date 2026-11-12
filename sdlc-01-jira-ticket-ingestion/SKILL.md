@@ -7,8 +7,10 @@ description: >
   planning or code generation begins. Use this skill whenever a user provides a
   Jira ticket ID, pastes ticket content, or says anything like "start on this
   ticket", "pick up APP-123", "kick off the workflow for this ticket", or
-  "ingest this Jira issue". This is the mandatory entry point for the Roku
-  SDLC agent pipeline — always run it before any other SDLC skill.
+  "ingest this Jira issue". If a ticket.md already exists in the effort folder
+  (from the optional Phase 0, sdlc-00-jira-ticket-creation), it is read as the
+  primary source. Phase 1 must complete before Phases 2–7 — every later phase
+  depends on the approved spec.md.
 ---
 
 # Skill: sdlc-01-jira-ticket-ingestion
@@ -17,21 +19,34 @@ Phase 1 of the Roku Ticket-to-PR SDLC. Transforms a raw Jira ticket into a
 reviewed, human-approved `spec.md` that becomes the contract for all downstream
 phases (planning, code generation, testing, PR staging).
 
-**Pipeline position:** Phase 1 of 7 → output feeds `sdlc-02-roku-implementation-planner`
+**Pipeline position:** Phase 1 of 7 → receives `ticket.md` from optional Phase 0 (if present) → output feeds `sdlc-02-roku-implementation-planner`
+
+**Effort folder and branch rules:** see `sdlc-08-checkpoint-gate` → "Shared
+pipeline conventions". `{EFFORT-DIR}` below means the folder resolved by
+those rules.
 
 ---
 
-## Step 0 — Determine input mode
+## Step 0 — Resolve the effort folder and input mode
 
-Before doing anything else, identify how the ticket was provided:
+Get the ticket key from the user's message (a bare number like `1759` means
+`CBSENTAPPS-1759`). Then resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`.
+If no folder exists yet, you will create one in Step 4 — note the name you
+plan to use, but don't create it until then.
+
+Then identify how the ticket content is provided, in this priority order:
 
 | Signal | Mode |
 |--------|------|
-| User provides a ticket ID pattern (e.g. `APP-123`, `ROKU-47`) | **Fetch mode** — retrieve from Jira via MCP |
+| `{EFFORT-DIR}/ticket.md` exists (Phase 0 output, or hand-written) | **File mode** — read `ticket.md` as the primary source; use Jira MCP only to fill fields it omits (Phase 0 deliberately leaves out volatile metadata such as status, assignee, story points) |
 | User pastes raw text containing a title, description, or ticket body | **Parse mode** — extract from pasted content |
-| Both present (ID + pasted text) | Use pasted text as primary; use Jira MCP to fill any missing fields |
+| User provides a ticket key and neither of the above exists | **Fetch mode** — retrieve from Jira via MCP |
+| Pasted text **and** `ticket.md` both present | Use the pasted text as primary, but tell the human the two differ (if they do) — the `ticket.md` may contain hand edits they intended |
 
-If neither is present, ask: "Please share the Jira ticket — either paste the ticket ID (e.g. APP-123) or paste the ticket content directly."
+`ticket.md` is preferred over a fresh fetch because it may carry local
+additions (doc paths, notes, images in the folder) that Jira does not have.
+
+If there is no key, no pasted text and no `ticket.md`, ask: "Please share the Jira ticket — either the ticket key (e.g. CBSENTAPPS-1759) or the ticket content."
 
 ---
 
@@ -50,6 +65,13 @@ attachment (filenames only — do not download)
 
 If the MCP call fails or the ticket is not found, report the error clearly and
 ask the user to confirm the ticket ID or paste the content manually.
+
+### File mode (`ticket.md` in the effort folder)
+Read `{EFFORT-DIR}/ticket.md` in full, plus any other docs or images in the
+same folder (`doc-*.md`, attachments) — they are part of the ticket's context.
+If the Atlassian MCP is available, fetch only the fields `ticket.md` lacks
+(type, priority, labels, linked issues). If it is not available, proceed from
+the file alone and mark the missing fields `[not provided]`.
 
 ### Parse mode (pasted text)
 Extract as much structure as possible from the free text. Map it to the same
@@ -151,12 +173,16 @@ Explicitly list files that must NOT be modified by this ticket.
 Assemble all extracted information into a single `spec.md` file. Use the
 canonical template in `01-spec-template.md`.
 
-Save the file to the workspace root as:
+Save the file as:
 ```
-.vscode/efforts/{EFFORT-NAME}/spec.md
+{EFFORT-DIR}/spec.md
 ```
 
-(Create `.vscode/efforts/{EFFORT-NAME}/` if it does not exist.)
+If Step 0 found no effort folder, create it now using the naming rule in
+`sdlc-08-checkpoint-gate` → "Shared pipeline conventions". Phase 1 is the only
+phase allowed to create it. If you fetched the ticket from Jira or parsed
+pasted text, also save the ticket content as `{EFFORT-DIR}/ticket.md`, so
+that later phases and re-runs have the same source.
 
 ---
 
@@ -167,15 +193,16 @@ After saving `spec.md`, present it to the human with this framing:
 ```
 ## Checkpoint 1 — Spec review
 
-I've completed ticket ingestion for [EFFORT-NAME]. Here's what I found:
+I've completed ticket ingestion for [TICKET-ID]. Here's what I found:
 
+**Source:** [ticket.md | Jira fetch | pasted text]
 **Type:** [type]
 **Requirements:** [N] functional requirements extracted
 **Acceptance criteria:** [N] assertions ([X] from ticket, [Y] agent-derived)
 **Impacted files:** [N] direct, [M] potential
 **Open questions:** [N] (listed in spec)
 
-Please review `spec.md` at `.vscode/efforts/{EFFORT-NAME}/spec.md`.
+Please review `spec.md` at `{EFFORT-DIR}/spec.md`.
 
 To approve and proceed to Phase 2 (planning), reply: "approved" or "LGTM"
 To request changes, describe what to fix and I'll update the spec.

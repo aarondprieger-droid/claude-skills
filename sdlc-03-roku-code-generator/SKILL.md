@@ -28,14 +28,20 @@ SceneGraph code.
 
 ---
 
+**Effort folder and branch rules:** see `sdlc-08-checkpoint-gate` → "Shared
+pipeline conventions".
+
+---
+
 ## Step 0 — Load the approved plan
 
-Locate the plan file at:
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`, then load:
 ```
-.vscode/efforts/{EFFORT-NAME}/plan.md
+{EFFORT-DIR}/plan.md
 ```
 
 Read it completely before touching any files. Extract and hold in working memory:
+- The **Branch** section (branch name and base branch)
 - Codebase conventions recorded in the plan's "Conventions observed" section
 - The full ordered file list (CREATE / EDIT / VERIFY / DELETE operations)
 - The no-touch list
@@ -43,10 +49,38 @@ Read it completely before touching any files. Extract and hold in working memory
 
 Also reload the approved spec for AC assertions:
 ```
-.vscode/efforts/{EFFORT-NAME}/spec.md
+{EFFORT-DIR}/spec.md
 ```
 
 If either file is missing, ask the user to confirm the ticket ID. Do not guess.
+
+---
+
+## Step 0b — Get onto the feature branch
+
+All code for this ticket goes on the branch named in the plan. Phase 4 reviews
+`<base>...HEAD`, and Phase 7 pushes this branch, so code written anywhere else
+is invisible to both of them.
+
+```bash
+git status --porcelain              # must be empty before switching
+git fetch origin
+git branch -a --list "*<branch-name>*"
+```
+
+- **Working tree is dirty** → stop. List the changes and ask the human how to
+  handle them (commit, stash, or abandon). Never stash or discard someone's
+  uncommitted work on your own.
+- **Branch already exists** (locally or on `origin`) → `git switch <branch-name>`
+  and check `git log --oneline origin/<base>..HEAD`. If it already has commits,
+  show them to the human before adding more — it may be a previous attempt.
+- **Branch does not exist** → create it from the up-to-date base:
+  ```bash
+  git switch -c <branch-name> origin/<base>
+  ```
+- **Plan has no Branch section** (it predates this rule) → derive the name per
+  `sdlc-08-checkpoint-gate`, tell the human which name you used, and record a
+  deviation.
 
 ---
 
@@ -124,7 +158,7 @@ If at any point the plan cannot be executed exactly as written, record an
 `AGENT NOTE` both in the code (inline comment) and in a deviations log:
 
 ```
-.vscode/efforts/[EFFORT-NAME]/deviations.md
+{EFFORT-DIR}/deviations.md
 ```
 
 Each entry:
@@ -145,6 +179,29 @@ Common deviation triggers:
 
 ---
 
+## Step 4b — Commit the changes
+
+Commit before presenting the checkpoint. Phase 4 reviews the commits on the
+branch, and the human reviews a stable diff rather than a working tree that
+keeps moving.
+
+```bash
+git status --porcelain                       # confirm only planned files changed
+git add <each CREATE / EDIT / DELETE path from the plan>
+git commit -m "[<TICKET-ID>] <Verb> <what>"
+```
+
+- Stage files **by path** from the plan — not `git add -A`. That keeps stray
+  files (local config, build output) out of the branch.
+- If `git status` shows a changed file that isn't in the plan, don't commit
+  it. Either it's a deviation (record it in Step 4 first) or it doesn't belong
+  in this change.
+- One commit is fine. Split it into a few only if the plan has clearly
+  separate units (for example, a Task node and then the screen that uses it).
+- Do not push. Pushing is Phase 7's job.
+
+---
+
 ## Step 5 — Present for Checkpoint 3 approval
 
 Summarize the work and present for human diff review:
@@ -152,19 +209,21 @@ Summarize the work and present for human diff review:
 ```markdown
 ## Checkpoint 3 — Diff review
 
-Code generation complete for [EFFORT-NAME].
+Code generation complete for [TICKET-ID].
 
+**Branch:** [branch-name] (base: [base-branch]) — [N] commit(s), not pushed
 **Files created:** [N]
   - [path] — [one-line description]
 
 **Files edited:** [N]
   - [path] — [what changed]
 
-**Deviations from plan:** [N] (see .vscode/efforts/[EFFORT-NAME]/deviations.md)
+**Deviations from plan:** [N] (see [EFFORT-DIR]/deviations.md)
   or "None — plan executed exactly"
 
 Please review the diff:
-  VS Code:  Source Control panel → [branch-name]
+  git diff origin/[base-branch]...[branch-name]
+  (or VS Code: Source Control → Commits / GitLens on [branch-name])
 
 To approve and proceed to Phase 4 (code review), reply: "approved" or "LGTM"
 To request changes, describe what to fix and I'll update the code.
@@ -172,8 +231,9 @@ To request changes, describe what to fix and I'll update the code.
 
 **Do not proceed to `sdlc-04-roku-code-reviewer` until the human explicitly approves.**
 Approval phrases: "approved", "LGTM", "looks good", "proceed", "go ahead".
-Any other response = change request. Apply the requested fix, then
-re-present the checkpoint summary.
+Any other response = change request. Apply the requested fix, commit it as a
+new commit (per `sdlc-08-checkpoint-gate` Step 3b), then re-present the
+checkpoint summary.
 
 ---
 

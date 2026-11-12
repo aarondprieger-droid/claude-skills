@@ -39,6 +39,9 @@ CBSENTAPPS-1627 `manual-test-cases.md`.
 
 ## Step 0 — Load context
 
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline
+conventions", then load:
+
 ```
 {EFFORT-DIR}/spec.md            ← ACs, resolved open questions, boundaries
 {EFFORT-DIR}/plan.md            ← file/function changes, Manual QA items, test surface

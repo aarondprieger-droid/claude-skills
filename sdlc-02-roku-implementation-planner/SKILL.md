@@ -27,15 +27,21 @@ or delete any source files during this phase. The only file written is
 
 ---
 
+**Effort folder and branch rules:** see `sdlc-08-checkpoint-gate` → "Shared
+pipeline conventions".
+
+---
+
 ## Step 0 — Load the approved spec
 
-Locate the spec file at:
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`, then load:
 ```
-.vscode/efforts/{EFFORT-NAME}/spec.md
+{EFFORT-DIR}/spec.md
 ```
 
-If the path is not clear from context, ask the user: "Which ticket are we
-planning? Please confirm the ticket ID."
+If the ticket is not clear from context, ask the user: "Which ticket are we
+planning? Please confirm the ticket ID." Do not create the folder — if it or
+`spec.md` is missing, Phase 1 has not run.
 
 Read the full spec before proceeding. Extract and hold in working memory:
 - Ticket ID, type, and priority
@@ -169,17 +175,23 @@ VERIFY [path]
 
 ## Step 4 — Produce plan.md
 
-**Type:** [type]
-**Requirements:** [N] functional requirements extracted
-**Acceptance criteria:** [N] assertions ([X] from ticket, [Y] agent-derived)
-**Impacted files:** [N] direct, [M] potential
-**No-touch files:** [P] (listed in spec)
-**Open questions:** [N] (listed in spec)
-```
-.vscode/efforts/{EFFORT-NAME}/plan.md
-```
+Read `02-plan-template.md` and fill every section: conventions observed (Step
+2), the file plan (Step 3), the test surface, the PR description skeleton, and
+the **Branch** section.
 
-(Create `.vscode/efforts/{EFFORT-NAME}` if it does not exist.)
+**Branch section.** Phase 3 creates the branch and Phases 4, 6 and 7 work
+against it, so the plan is where it is decided:
+- **Branch name:** `feature/<TICKET-ID>-<short-slug>` (`fix/…` for bugs), per
+  `sdlc-08-checkpoint-gate`. Check `git branch -a --list "*<TICKET#>*"` first —
+  if a branch for this ticket already exists (for example from a previous
+  attempt), record that one and flag it at the checkpoint instead of
+  inventing a second.
+- **Base branch:** `develop` unless the ticket or the human says otherwise.
+
+Save to:
+```
+{EFFORT-DIR}/plan.md
+```
 
 ---
 
@@ -189,13 +201,14 @@ Present the plan with this framing:
 ```markdown
 ## Checkpoint 2 — Plan review
 
-Planning complete for [EFFORT-NAME]. Here's the summary:
+Planning complete for [TICKET-ID]. Here's the summary:
 
+**Branch:** [branch-name] (base: [base-branch]) [— already exists, if so]
 **Files:** [N] to create, [M] to edit, [P] on no-touch list
 **Test cases:** [N] defined, covering [M] acceptance criteria
 **Open items:** [N] (listed in plan) or "none"
 
-Please review `plan.md` at `.vscode/efforts/{EFFORT-NAME}/plan.md`.
+Please review `plan.md` at `{EFFORT-DIR}/plan.md`.
 
 To approve and proceed to Phase 3 (code generation), reply: "approved" or "LGTM"
 To request changes, describe what to fix and I'll update the plan.
@@ -222,5 +235,5 @@ Any other response = change request.
 
 ## Reference files
 
-- `02-plan-template.md` — Canonical `plan.md` output template (read before Step 7)
+- `02-plan-template.md` — Canonical `plan.md` output template (read during Step 4)
 - `02-brightscript-patterns.md` — BrightScript + SceneGraph design patterns reference (read during Step 2)
