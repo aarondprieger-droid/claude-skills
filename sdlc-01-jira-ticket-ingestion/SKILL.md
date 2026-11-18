@@ -230,7 +230,9 @@ To approve and proceed to Phase 2 (planning), reply: "approved" or "LGTM"
 To request changes, describe what to fix and I'll update the spec.
 ```
 
-**Do not proceed to `sdlc-02-roku-implementation-planner` until the human explicitly approves.** Approval phrases to recognise: "approved", "LGTM", "looks good", "proceed", "go ahead", "ship it". Any other response should be treated as a request for changes.
+**Do not proceed to `sdlc-02-roku-implementation-planner` until the human explicitly approves.**
+Follow `sdlc-08-checkpoint-gate` for what counts as approval, change requests,
+and ambiguous replies.
 
 ---
 

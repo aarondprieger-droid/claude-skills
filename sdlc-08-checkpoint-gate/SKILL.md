@@ -147,8 +147,9 @@ When in doubt, treat the response as a change request.
 
 ## Step 1 — Recognise approval
 
-A response is an **approval** if it contains any of these signals — case
-insensitive, anywhere in the message:
+Judge the **whole response**, not individual words in it. A response is an
+**approval** only when the message as a whole is a positive signal
+directed at this checkpoint — case insensitive:
 
 | Signal | Examples |
 |--------|---------|
@@ -157,7 +158,11 @@ insensitive, anywhere in the message:
 | Positive affirmations | "looks good", "looks great", "all good", "good to go", "ship it", "✅" |
 | Phase-specific shorthand | "start phase [N+1]", "move to [next phase name]" |
 
-**Approval is unambiguous only when the entire response is a positive signal.**
+Words like "next", "continue" or "proceed" also appear in ordinary
+instructions ("continue looking at the Task node", "what's next for the
+error path?"), so they count as approval only when they are essentially the
+entire message. Matching a word somewhere in a longer sentence is not
+approval.
 
 If the response contains an approval word AND a question, concern, or
 correction — even a minor one — it is a **change request**, not an approval.
@@ -166,8 +171,10 @@ Examples:
 ```
 "LGTM"                               → APPROVED
 "Looks good, proceed"                → APPROVED
+"next"                               → APPROVED
 "LGTM but can you also add X"        → CHANGE REQUEST (contains correction)
 "Approved — one question though..."  → CHANGE REQUEST (contains question)
+"Continue checking the error path"   → CHANGE REQUEST (an instruction, not approval)
 "Sure"                               → AMBIGUOUS (see Step 2)
 "Yeah"                               → AMBIGUOUS (see Step 2)
 ```
@@ -193,9 +200,20 @@ Are you happy with the [spec / plan / diff / review / test results / PR]?
 → Or describe any changes you'd like me to make first
 ```
 
-Do not attempt to interpret "👍" as approval and proceed. Do not ask more
-than once — if the second response is also ambiguous, treat it as approval
-and note the ambiguity in the phase transition log.
+Do not attempt to interpret "👍" as approval and proceed.
+
+Ask this only once. If the second response is also ambiguous, **do not
+advance**. Advancing commits code, pushes branches and posts to Jira, and
+those are hard to undo, while waiting costs nothing. Stay at the current
+checkpoint, make no further changes, and reply with one line naming the
+exact word that will move things forward:
+
+```
+I'll hold at Checkpoint [N]. Reply "approved" when you're ready for Phase [N+1].
+```
+
+Then wait. Do not repeat the question again on later ambiguous replies;
+answer any questions they contain and keep holding.
 
 ---
 
@@ -348,7 +366,13 @@ says. These cannot be overridden by an approval phrase:
 | 6 | Package build failed | A channel that won't build cannot be reviewed or deployed |
 | 7 | Branch not pushed to remote | A PR cannot be created against a local-only branch |
 
-If the human tries to approve past a blocking condition, respond:
+If the human tries to approve past a blocking condition, first decide who
+can clear it.
+
+**The agent can clear it** — a code, test, build or document defect the
+agent introduced or can correct within the approved scope (a failing test,
+a build error, a Critical finding with a clear fix, an underspecified plan
+step the agent can fill in from the spec):
 
 ```
 I can't proceed past this checkpoint with [blocking condition] unresolved —
@@ -357,7 +381,25 @@ it would undermine the quality gate this step is designed to enforce.
 I'll fix [issue] now and re-present Checkpoint [N].
 ```
 
-Then fix the issue without waiting for further instruction and re-present.
+Then fix it without waiting for further instruction and re-present.
+
+**Only the human can clear it** — a product or design decision (an open
+question with no default, a finding marked `Needs decision`, a fix that
+would touch a no-touch file or change the approved plan), or an
+environment problem (a rejected `git push`, missing credentials,
+an unauthorized connector, no device or build tool available). Do not
+guess a decision or work around the environment:
+
+```
+I can't proceed past this checkpoint with [blocking condition] unresolved —
+it would undermine the quality gate this step is designed to enforce.
+
+This needs you: [the one decision or action required, stated concretely].
+Once that's done, I'll [what the agent will do next] and re-present Checkpoint [N].
+```
+
+Then wait. If several such items exist, list each one, but keep one line
+per item.
 
 ---
 

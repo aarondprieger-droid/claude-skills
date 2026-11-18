@@ -44,7 +44,7 @@ text before opening the PR.
 - [Question] → [resolution / assumption made]
 
 **Deviations from plan:**
-<!-- From deviations.md AGENT NOTEs — what differed from plan.md and why. -->
+<!-- From deviations.md entries — what differed from plan.md and why. -->
 <!-- If none: "None." -->
 - [What the plan said] → [what was done instead] — [reason]
 

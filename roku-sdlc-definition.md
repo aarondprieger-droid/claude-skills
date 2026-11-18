@@ -108,7 +108,7 @@ An optional **Phase 0** (`sdlc-00-jira-ticket-creation`) can run first. It mirro
    - No dead code, no commented-out blocks
 5. Make incremental, logical commits with descriptive messages:
    - Format: `[TICKET-ID] <verb> <what>` (e.g. `[APP-123] Add PlayerCard component`)
-6. Self-annotate any deviations from the plan with inline comments `// AGENT NOTE:`
+6. Record any deviations from the plan in `deviations.md` (not as inline code comments)
 
 **Output:** Modified/created source files committed to a feature branch (`feature/[TICKET-ID] short-description`)
 
@@ -131,7 +131,7 @@ An optional **Phase 0** (`sdlc-00-jira-ticket-creation`) can run first. It mirro
 2. **Trace against the ticket:**
    - Map every acceptance criterion to the code that implements it (`path:line`) — Met / Partial / Missing / Runtime-only
    - Compare changed files against the plan's file list and no-touch list — flag out-of-scope changes
-   - Audit every deviation and `// AGENT NOTE:` — justified or not
+   - Audit every `deviations.md` entry — justified or not; flag any leftover `AGENT NOTE:` comment in code for removal
 3. **Five-axis quality review** (correctness, readability, architecture, security, performance), applied with Roku-specific checks: render-thread safety, observer/timer hygiene, `invalid` guards, `findNode` caching, no secrets/PII in logs
 4. Classify findings: Critical / Required / Optional / Nit / FYI
 5. Fix all Critical and Required findings, committed as `[TICKET-ID] Address code review — R-N <description>`; re-review fixed hunks
@@ -215,7 +215,7 @@ An optional **Phase 0** (`sdlc-00-jira-ticket-creation`) can run first. It mirro
    - Deferred code-review findings from `review-report.md`
 2. **Self-review the diff** — flag any items that warrant extra reviewer attention:
    - Complex logic, workarounds, performance-sensitive code
-   - Any `// AGENT NOTE:` comments in the code
+   - Any deviations recorded in `deviations.md`
 3. Apply appropriate **labels** (e.g. `feature`, `bug`, `needs-review`)
 4. Set **draft status** (PR opened as draft)
 5. Assign **reviewers** (from repo CODEOWNERS or specified in ticket)
@@ -261,7 +261,7 @@ An optional **Phase 0** (`sdlc-00-jira-ticket-creation`) can run first. It mirro
 |------|-----------|
 | Branch name | `feature/TICKET-ID-short-slug` or `fix/TICKET-ID-short-slug` |
 | Commit message | `[TICKET-ID] <Verb> <what>` — imperative, ≤72 chars |
-| Agent deviation note | Inline `// AGENT NOTE: <reason>` comment |
+| Agent deviation note | Entry in `{EFFORT-DIR}/deviations.md` (never an inline code comment) |
 | PR title | `[TICKET-ID] <Concise summary of change>` |
 
 ---

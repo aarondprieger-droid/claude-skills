@@ -18,8 +18,11 @@ There are two kinds of rule here:
 
 - **No dead code.** No commented-out blocks, no unused variables, no functions
   that are defined but never called or observed.
-- **No TODOs or FIXMEs** in committed code. If something is genuinely deferred,
-  write an `AGENT NOTE:` explaining what and why.
+- **No TODOs, FIXMEs or `AGENT NOTE:` comments** in committed code. If
+  something is genuinely deferred, record it in `{EFFORT-DIR}/deviations.md`
+  (what and why). That log reaches reviewers through the review report and
+  the PR description; a comment in source would just be left for a teammate
+  to delete.
 - **No magic numbers or strings.** Named constants or inline string literals
   that appear more than once must be extracted. Single-use literals in `init()`
   are acceptable.

@@ -21,7 +21,8 @@ SceneGraph code.
 **Pipeline position:** Phase 3 of 7 → receives approved `plan.md` → output feeds `sdlc-04-roku-code-reviewer`
 
 **Hard constraints:**
-- Execute the plan exactly. Every deviation must be recorded as an `AGENT NOTE`.
+- Execute the plan exactly. Every deviation must be recorded in
+  `{EFFORT-DIR}/deviations.md` (Step 3).
 - No creative additions — do not add features, refactor adjacent code, or
   "improve" things outside the plan's scope.
 - No proceeding past Checkpoint 3 without explicit human approval.
@@ -164,12 +165,20 @@ planned lines changed.
 
 ## Step 3 — Record all deviations
 
-If at any point the plan cannot be executed exactly as written, record an
-`AGENT NOTE` both in the code (inline comment) and in a deviations log:
+If at any point the plan cannot be executed exactly as written, record it in
+the deviations log:
 
 ```
 {EFFORT-DIR}/deviations.md
 ```
+
+Record it **only** there, not as an inline `AGENT NOTE:` comment in the code.
+The code ships to teammates through the PR, and pipeline notes in source are
+noise they'd have to clean up (`github-pr-reviewer` flags them as
+leftovers). The deviations log already reaches reviewers, because Phase 4
+audits it and Phase 7 copies it into the PR description. If a reader of the
+code genuinely needs an explanation (a non-obvious workaround, say), write
+an ordinary code comment that explains the code, not the pipeline.
 
 Each entry:
 ```
@@ -244,8 +253,8 @@ To request changes, describe what to fix and I'll update the code.
 ```
 
 **Do not proceed to `sdlc-04-roku-code-reviewer` until the human explicitly approves.**
-Approval phrases: "approved", "LGTM", "looks good", "proceed", "go ahead".
-Any other response = change request. Apply the requested fix, commit it as a
+Follow `sdlc-08-checkpoint-gate` for what counts as approval, change requests,
+and ambiguous replies. For a change request, apply the fix, commit it as a
 new commit (per `sdlc-08-checkpoint-gate` Step 3b), then re-present the
 checkpoint summary.
 

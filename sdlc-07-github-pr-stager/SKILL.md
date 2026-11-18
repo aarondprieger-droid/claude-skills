@@ -19,7 +19,8 @@ description: >
 
 Phase 7 of the Roku Ticket-to-PR SDLC. The final phase. Takes a clean,
 validated feature branch and produces a staged GitHub draft PR with a complete
-description, correct reviewers, labels, and a linked, status-updated Jira ticket.
+description, CODEOWNERS reviewers (where the repo has CODEOWNERS), labels, and
+a comment on the Jira ticket linking the PR. The ticket's status is not changed.
 
 **Pipeline position:** Phase 7 of 7 → receives approved validation report → produces draft PR
 
@@ -70,7 +71,7 @@ proceed if 🔴), deferred findings (with reasons), runtime-only ACs.
 From the validation report, extract: overall status (must be 🟢 or 🟡 — never
 proceed if 🔴), test pass count, manual QA items.
 
-From deviations (if exists): all AGENT NOTE entries to surface in the PR.
+From deviations (if exists): every deviation entry, to surface in the PR.
 
 If the validation report status is 🔴 BLOCKED, stop immediately:
 "The validation report shows a blocked status. Phase 6 must be re-run and
@@ -184,7 +185,7 @@ run after merging:
 **Assumptions & deviations:**
 Three sub-sections:
 1. Resolved open questions from the spec (what was assumed and why)
-2. AGENT NOTEs from deviations file (what differed from the plan and why)
+2. Entries from `deviations.md` (what differed from the plan and why)
 3. Deferred code-review findings from the review report (finding, reason,
    follow-up ticket) — reviewers should know what was knowingly left open
 
@@ -314,8 +315,8 @@ Before presenting Checkpoint 7, do a final review of the staged PR:
 remains. "What changed" has one bullet per logical file group.
 
 **Reviewer coverage:** At least one reviewer assigned. If CODEOWNERS is not
-configured and no ticket override exists, flag this explicitly — a PR with no
-reviewers should not go live.
+configured (so none were assigned), flag this explicitly — a PR with no
+reviewers should not leave draft until the human adds them.
 
 **Label accuracy:** Labels match the ticket type and PR content. No missing
 high-risk or manifest-change labels.
@@ -339,7 +340,7 @@ The draft PR is live for [TICKET-ID].
 
 **Branch:**   [branch-name] → [base]
 **State:**    Draft
-**Reviewers:** [GitHub usernames]
+**Reviewers:** [GitHub usernames from CODEOWNERS | "none — CODEOWNERS not configured; add reviewers manually"]
 **Labels:**   [labels]
 
 **Jira:**
@@ -372,7 +373,7 @@ on GitHub and promote it from draft when ready.
 | GitHub MCP unavailable | Report error. Provide the PR creation details (title, body, branch) so the human can open it manually. |
 | CODEOWNERS file missing | Note it. Assign no reviewers automatically. Flag in staging summary that manual reviewer assignment is needed. |
 | Reviewer name cannot be resolved to GitHub username | List the unresolved names. Ask human to supply GitHub usernames before proceeding. |
-| Jira MCP transition fails | Note the failure. Continue with PR staging — a Jira state issue should not block the GitHub PR from being created. |
+| Jira comment fails to post | Note the failure in the staging summary and give the human the comment text to post manually. Don't block — the GitHub PR already exists. |
 | Label doesn't exist in repo | Note the missing label in staging summary. Do not create labels autonomously. |
 | PR already exists for this branch | Report the existing PR URL. Ask human whether to update the existing PR description or close and re-open. |
 

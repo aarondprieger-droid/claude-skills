@@ -53,7 +53,8 @@
 |-----------|---------|-------|
 | Deviation 1 — [short summary] | Justified \| Unjustified (R-N) | [why] |
 
-> If `deviations.md` does not exist and no `AGENT NOTE:` comments were found: "None."
+> If `deviations.md` does not exist or has no entries: "None."
+> Leftover `AGENT NOTE:` comments in code are findings (R-N), not rows here.
 
 ---
 

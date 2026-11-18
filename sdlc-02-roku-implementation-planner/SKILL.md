@@ -279,8 +279,8 @@ To request changes, describe what to fix and I'll update the plan.
 ```
 
 **Do not proceed to `sdlc-03-roku-code-generator` until the human explicitly approves.**
-Approval phrases: "approved", "LGTM", "looks good", "proceed", "go ahead".
-Any other response = change request.
+Follow `sdlc-08-checkpoint-gate` for what counts as approval, change requests,
+and ambiguous replies.
 
 ---
 

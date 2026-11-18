@@ -139,10 +139,15 @@ Compare the change set from Step 1 with the plan's file list:
 
 ### 2c. Deviation audit
 
-For each entry in `deviations.md` and each `AGENT NOTE:` comment in the diff,
-judge it: **Justified** (the plan could not be executed as written) or
-**Unjustified** (Required — revert to the plan, or have the human accept it
-explicitly). Flag any `AGENT NOTE:` without a matching `deviations.md` entry.
+For each entry in `deviations.md`, judge it: **Justified** (the plan could
+not be executed as written) or **Unjustified** (Required — revert to the
+plan, or have the human accept it explicitly).
+
+Deviations are recorded only in `deviations.md`, never as code comments
+(`03-code-generation-rules.md`). Any `AGENT NOTE:` comment in the diff is a
+leftover: raise it as a Required finding so the Step 5 fixes remove it before
+the PR. If it describes a deviation that is missing from `deviations.md`, add
+the entry and audit it like the others.
 
 ---
 
