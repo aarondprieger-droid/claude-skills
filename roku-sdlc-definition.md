@@ -1,10 +1,10 @@
 # Roku Ticket-to-PR SDLC Definition
 **Skill Set:** Autonomous Agent / AI-Powered Code Writing  
-**Target App:** Roku channel (BrightScript + SceneGraph standard)  
+**Target App:** Roku channel repos (BrightScript + SceneGraph), e.g. `cbs-roku`, `video-roku`. Each repo's layout, build, tests and git workflow are described in its `.claude/roku-repo-profile.md` (spec: `roku-shared/repo-profile.md`)  
 **IDE:** Visual Studio Code  
 **Ticket System:** Jira  
 **Source Control:** GitHub  
-**Test Framework:** TBD — to be selected and locked in before Phase 6 skill is written  
+**Test Framework:** Per repo (`profile → test.framework`): video-roku uses Rooibos via brighttest; cbs-roku has none (Phase 6 is build-only)  
 **Autonomy Model:** Checkpoint-heavy — human approves each phase before proceeding
 
 ---
@@ -33,7 +33,7 @@ This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira tic
 4. Map impacted files and modules in the Roku codebase:
    - Identify SceneGraph components (`.xml`) likely affected
    - Identify BrightScript files (`.brs`) likely affected
-   - Identify test files that need updating (framework TBD)
+   - Identify test files that need updating (per `profile → test.framework`)
 5. Surface ambiguities — list anything underspecified with a recommended default assumption
 6. Produce a **Spec Document** (structured markdown output)
 
@@ -68,7 +68,7 @@ This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira tic
    - Task nodes for any async operations (network, file I/O)
    - Roku-specific constraints flagged (memory limits, render thread safety)
 4. Define test surface:
-   - Unit test cases to write (framework TBD — agent will propose options at this phase)
+   - Unit test cases to write (per `profile → test.framework`; none if the repo has no framework)
    - Integration touchpoints to verify
    - Edge cases derived from acceptance criteria
 5. Draft PR description skeleton (title, summary, test plan section)
@@ -147,7 +147,7 @@ This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira tic
 
 ## Phase 5 — Manual Test Case Generation
 
-**Goal:** Produce a runnable on-device checklist covering the behaviour roca cannot prove — focus, rendering, playback, navigation, timing, and multi-screen flows.
+**Goal:** Produce a runnable on-device checklist covering the behaviour unit tests cannot prove (and every AC in a repo with no test framework) — focus, rendering, playback, navigation, timing, and multi-screen flows.
 
 **Inputs:** Approved code from Phase 4, `spec.md`, `plan.md`, `review-report.md` (runtime-only ACs, fixed findings), `deviations.md` (if any)
 
@@ -174,17 +174,12 @@ This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira tic
 **Inputs:** Reviewed code from Phase 4, approved plan's test surface, `review-report.md` (runtime-only ACs, fixed findings to regression-test), `manual-test-cases.md` (on-device items — not duplicated in unit tests)
 
 **Agent actions:**
-1. **Propose test framework** (if not yet selected) — evaluate options suited to standard BrightScript + SceneGraph repos:
-   - `roca` — unit testing via headless BrightScript runtime
-   - `roku-test-automation` — device/emulator-based integration testing
-   - `brs` (open-source BrightScript interpreter) — lightweight unit testing
-   - Present trade-offs; await human selection before writing any tests
-2. Write or update unit tests for all new/modified logic per the chosen framework:
-   - One test file per module (mirrors source structure)
-   - Cover all acceptance criteria assertions from `spec.md`
-   - Cover edge cases identified in `plan.md`
-3. Run **bslint** (or configured linter): zero errors required; warnings reviewed
-4. Run **channel package build** (`roku-deploy` / `make` / zip packaging script): must produce a valid `.zip` / `.pkg`
+1. **Read the repo profile** (sections 5–6) to pick the mode: *Test + build* when the repo has a test framework, *Build only* when it doesn't. No framework is selected or installed by the pipeline.
+2. Where the repo has a framework, write or update unit tests in its conventions (`test.location`, `test.file_pattern`, `test.helper_skill`):
+   - Cover the acceptance criteria from `spec.md` that have unit-testable logic
+   - Cover edge cases identified in `plan.md` and the fixes from Phase 4
+3. Run the repo's linter if one is configured (`lint.command`): zero errors required; warnings reviewed
+4. Run the repo's **channel build** (`build.command`, e.g. `make build` in cbs-roku, `build/sideload.sh` in video-roku). It must produce a valid `.zip`; side effects on tracked files are restored per the profile.
 5. Capture and summarize results:
    - Test pass/fail counts (if framework is in place)
    - Lint warnings (if any, with justification)
@@ -253,7 +248,7 @@ This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira tic
 - **Observer hygiene:** Always use `observeFieldScoped` where available to avoid leaks. Unobserve fields when components are no longer active.
 - **Scope discipline:** Use `m.` for component-scoped state. Avoid `m.global` writes except for genuinely global state. Never rely on implicit global scope.
 - **SceneGraph field types:** All `<interface>` fields must declare explicit types. No untyped fields.
-- **Test framework:** TBD — will be selected during Phase 6 of the first ticket run and then locked as a project-wide convention.
+- **Test framework:** per repo, recorded in `.claude/roku-repo-profile.md` (`test.framework`, `test.phase6_policy`).
 - **Channel package integrity:** Every phase that touches code must end with a successful lint + package build, even if full test runs are only performed in Phase 6.
 
 ---
@@ -280,8 +275,8 @@ This SDLC definition will be decomposed into the following skills:
 | `sdlc-03-roku-code-generator` | Phase 3 | Codebase read/write, VS Code terminal |
 | `sdlc-04-roku-code-reviewer` | Phase 4 | Codebase read/write, git diff |
 | `sdlc-05-roku-manual-tests` | Phase 5 | Codebase read, `manual-test-cases.md` authoring |
-| `sdlc-06-roku-test-validator` | Phase 6 | Terminal (bslint, package build, TBD test runner) |
+| `sdlc-06-roku-test-validator` | Phase 6 | Terminal (repo's build, test runner and linter, per profile) |
 | `sdlc-07-github-pr-stager` | Phase 7 | GitHub MCP, Jira MCP |
 | `sdlc-08-checkpoint-gate` | All | Human-in-the-loop approval protocol |
 
-**Open decision before writing `sdlc-06-roku-test-validator`:** Select the test framework. The agent will surface options and trade-offs at Phase 6 of the first real ticket run, after which the choice gets locked into this document and the skill.
+**Test framework decision:** made per repo and recorded in that repo's profile (`test.framework`, `test.phase6_policy`), not in the skills.

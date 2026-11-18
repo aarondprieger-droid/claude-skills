@@ -45,7 +45,7 @@ a finding).
 **Data / API sources**
 | Data | Source (endpoint / operation) | Fetched by | Confirmed? |
 |------|-------------------------------|-----------|-----------|
-| {field} | {endpoint} | `components/tasks/...` | Yes (code / doc / proxy capture) / Unverified |
+| {field} | {endpoint} | `{task path, per profile → layout.roles}` | Yes (code / doc / proxy capture) / Unverified |
 
 **Second-order impact:** {components/screens that reuse the changed code, analytics/consent touchpoints}
 
@@ -73,7 +73,7 @@ a finding).
 |--------|-------|-----|-----------|
 | T-1 | {title} | {1-3} | none |
 
-### T-1: [CBS CTV] [Roku] {title} — {pts} pts
+### T-1: {jira.title_prefix} {title} — {pts} pts
 **Depends on:** {T-x, B-y, or none}
 **Summary:** {what and why}
 **Scope:**

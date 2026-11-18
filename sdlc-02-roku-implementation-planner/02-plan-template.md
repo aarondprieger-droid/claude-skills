@@ -5,6 +5,7 @@
 **Spec:** `[EFFORT-DIR]/spec.md` (approved)  
 **Status:** PENDING APPROVAL  
 **SDLC phase:** 2 of 7  
+**Repo profile:** `.claude/roku-repo-profile.md` — [repo], verified [YYYY-MM-DD]  
 
 ---
 
@@ -12,18 +13,28 @@
 
 > Created by Phase 3; used by Phases 4, 6 and 7. Naming rules: `sdlc-08-checkpoint-gate` → "Shared pipeline conventions".
 
-**Branch name:** `feature/[TICKET-ID]-[short-slug]`  
-**Base branch:** `develop`  
+**Branch name:** `[per profile → git.branch_pattern, e.g. fix/CBSENTAPPS-1234/short_slug]`  
+**Base branch:** `[profile → git.pr_base]`  
 **Already exists:** no | yes — [what's on it]  
 
 ---
 
 ## Codebase conventions observed
 
-> Recorded during Step 2 scan. Code generator must follow these exactly.
+> Recorded during Steps 1–2. The code generator follows these. Repo-wide facts
+> come from the profile; local facts come from the model files and wins where they differ.
 
-**File naming pattern:** [e.g. PascalCase with Screen/Cell/Logic/Task suffixes]  
-**Component–logic pairing:** [e.g. PlayerCard.xml ↔ source/PlayerCardLogic.brs]  
+**Model files (new file → mirrored file):**
+
+| New file | Mirrors | Why this one |
+|----------|---------|--------------|
+| `[path]` | `[existing path]` | [same role / base class / feature area] |
+
+**File naming pattern:** [profile → conv.file_naming, e.g. lowerCamelCase `…Tile` (cbs-roku) / PascalCase `…Page` (video-roku)]  
+**Component–logic pairing:** [profile → layout.logic_placement, e.g. `pregameTile.xml` ↔ `pregameTile.brs` in the same folder]  
+**Base classes:** [e.g. BaseTask / BaseScreen (cbs-roku); BaseService / BasePage (video-roku)]  
+**Shared includes:** [`<script>` includes copied from the model file, e.g. `pkg:/components/shared/utils.brs`]  
+**Logger / config access:** [profile → conv.logger, conv.config_access]  
 **Observer style:** [e.g. observeFieldScoped preferred over observeField]  
 **Task node pattern:** [e.g. input field set → task created → output field observed]  
 **init() structure:** [e.g. sets m. references first, then observers, then initial state]  
@@ -39,13 +50,14 @@
 
 ---
 
-#### `components/[screens|cells|dialogs]/[Name].[Screen|Cell|Dialog].xml`
+#### `components/[role-folder]/[Name].xml`
 
 | Field | Value |
 |-------|-------|
-| Extends | [Group \| Rectangle \| Label \| etc.] |
+| Mirrors | `[model file]` |
+| Extends | [base class from the model file / profile → layout.roles] |
 | Purpose | [One sentence] |
-| Script | `source/[Name].brs` |
+| Scripts | `[Name].brs` (same folder) + shared includes: [list] |
 
 **Interface fields:**
 
@@ -57,7 +69,7 @@
 
 ---
 
-#### `source/[Name].brs`
+#### `components/[role-folder]/[Name].brs`
 
 **Purpose:** [One sentence]
 
@@ -82,7 +94,7 @@ m.[fieldRef].observeFieldScoped("[fieldName]", "[handlerName]")
 
 ---
 
-#### `components/[ExistingName].xml`
+#### `components/[path]/[ExistingName].xml`
 
 **Reason:** [Why this file changes]
 
@@ -94,7 +106,7 @@ m.[fieldRef].observeFieldScoped("[fieldName]", "[handlerName]")
 
 ---
 
-#### `source/[ExistingName].brs`
+#### `components/[path]/[ExistingName].brs`
 
 **Reason:** [Why this file changes]
 
@@ -118,7 +130,13 @@ m.[fieldRef].observeFieldScoped("[fieldName]", "[handlerName]")
 
 ## Test surface
 
-> Defined here; implemented in Phase 6.
+> Defined here; implemented in Phase 6. Shape depends on `profile → test.framework`:
+> with a framework, list unit tests and the spec file each lives in; with `none`,
+> leave the table empty, cite `test.phase6_policy`, and put every AC under Manual QA.
+
+**Framework:** [profile → test.framework, e.g. Rooibos via brighttest | none]  
+**Spec file(s):** [e.g. `tests/source/HeliosSignIn.spec.bs` | n/a]  
+**Registration:** [e.g. add `components/utils/NewUtil.brs` to `brighttest.json` sourceGlobs | n/a]  
 
 | Test ID | Covers | Description | Type | Complexity |
 |---------|--------|-------------|------|------------|
@@ -155,7 +173,7 @@ m.[fieldRef].observeFieldScoped("[fieldName]", "[handlerName]")
 
 ### Test plan
 **Automated:**
-[List from test surface above]
+[List from test surface above, or "No automated test framework in this repo; build verified"]
 
 **Manual:**
 [List from manual QA above]
@@ -173,12 +191,13 @@ m.[fieldRef].observeFieldScoped("[fieldName]", "[handlerName]")
 ## Checkpoint 2 approval
 
 - [ ] Branch name and base branch are correct
+- [ ] Each new file mirrors a sensible existing file
 - [ ] Codebase conventions are correctly recorded
 - [ ] File plan is complete and correctly ordered
 - [ ] All CREATE files have sufficient detail for code generation
 - [ ] All EDIT files have precise, unambiguous change descriptions
 - [ ] No-touch list is correct
-- [ ] Test surface covers all acceptance criteria
+- [ ] Test surface covers all acceptance criteria (as unit tests, or as Manual QA where the repo has no framework)
 - [ ] PR description skeleton is accurate
 
 **To approve:** Reply "approved" / "LGTM" / "proceed"  

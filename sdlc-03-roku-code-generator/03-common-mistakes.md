@@ -135,14 +135,19 @@ always need a way to distinguish success from failure.
 
 ### ❌ Wrong script URI format
 ```xml
-<!-- WRONG — missing pkg:/ prefix or wrong path -->
-<script type="text/brightscript" uri="source/HomeScreenLogic.brs"/>
-<script type="text/brightscript" uri="/source/HomeScreenLogic.brs"/>
+<!-- WRONG — missing pkg:/ prefix, relative path, or a path that doesn't exist on disk -->
+<script type="text/brightscript" uri="homeScreen.brs"/>
+<script type="text/brightscript" uri="/components/views/screens/homeScreen.brs"/>
+<script type="text/brightscript" uri="pkg:/source/homeScreen.brs"/>  <!-- file actually lives beside the .xml -->
 ```
 ```xml
-<!-- CORRECT -->
-<script type="text/brightscript" uri="pkg:/source/HomeScreenLogic.brs"/>
+<!-- CORRECT — absolute pkg:/ URI matching the real file location -->
+<script type="text/brightscript" uri="pkg:/components/views/screens/homeScreen.brs"/>
 ```
+Check every URI against the file system (`ls` the path minus `pkg:/`).
+Match the casing exactly as it is on disk. File-name casing differs between
+repos (`profile → conv.file_naming`), and a Windows checkout won't flag a
+mismatch.
 
 ### ❌ onChange on an output field
 Adding `onChange` to a field the component itself writes causes a feedback

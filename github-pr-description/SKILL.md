@@ -24,7 +24,21 @@ Given a commit hash, inspect its diff and fill out the repo's PR template.
    - Identify what feature area is touched (e.g. MVPD auth, playback/DAI, tracking) and, if visible from the diff, which login states it affects (not logged in / TVE provider / Paramount+ / both) — this drives the "How to Test" section.
    - Do not invent behavior that isn't evidenced by the diff. If something is unclear (e.g. exact ticket number, whether a change is user-visible), leave the corresponding template field as a clearly marked placeholder rather than guessing.
 
-3. **Fill out the template below.** Keep the structure and headings exactly as given — only replace the placeholder body text.
+3. **Pick the template.** Use the repo's own PR template when it has one, so
+   the description matches what teammates expect in that repo:
+   - Read `profile → github.pr_template` from `.claude/roku-repo-profile.md`
+     (see `~/.claude/skills/roku-shared/repo-profile.md`). If there's no
+     profile, check `.github/pull_request_template.md` directly.
+   - **Repo template found** (e.g. cbs-roku): fill *that file's* headings, in
+     its order. It may be identical to the one below; if it differs, the
+     repo's version wins.
+   - **No repo template** (e.g. video-roku): use the template below. Adapt the
+     "How to Test" variants to the repo's `profile → qa.app_variants`. For
+     video-roku that means the `sports` and `news` targets, not the CBS
+     login-state list.
+
+   Keep the structure and headings exactly as the chosen template gives them.
+   Only replace the placeholder body text.
 
    ```markdown
    ## Comments/Description:

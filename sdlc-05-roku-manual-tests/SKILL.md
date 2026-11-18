@@ -17,8 +17,10 @@ description: >
 
 Phase 5 of the Roku Ticket-to-PR SDLC. Turns the approved spec, plan, and
 review report into a runnable, device-level checklist: `manual-test-cases.md`.
-This covers behaviour that roca cannot prove — focus, rendering, playback,
-navigation, timing, and multi-screen flows.
+This covers behaviour that unit tests cannot prove (focus, rendering,
+playback, navigation, timing, multi-screen flows). In a repo with no test
+framework (`profile → test.framework: none`, e.g. cbs-roku today), it also
+covers every AC, because nothing else will.
 
 **Pipeline position:** Phase 5 of 7 → receives approved code review → output feeds `sdlc-06-roku-test-validator`
 
@@ -39,6 +41,9 @@ CBSENTAPPS-1627 `manual-test-cases.md`.
 
 ## Step 0 — Load context
 
+Load the repo profile (`~/.claude/skills/roku-shared/repo-profile.md` →
+"Loading the profile"). Its `qa.*` and `test.*` entries decide which
+variants to cover, how testers build and sideload, and how they force states.
 Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline
 conventions", then load:
 
@@ -112,8 +117,13 @@ Organise cases into lettered sections by behaviour, in this order where applicab
 - **Include "must not" expectations** wherever a failure mode is known: black
   frame, duplicate screen, stuck overlay, leaked log line, restarted stream.
 - **Mark optional cases** (extra hardware, specific config) as optional/N/A-able.
-- **Don't duplicate roca.** Skip logic that the plan's test surface already
-  covers with a unit test, unless the *integration* is the risk.
+- **Don't duplicate unit tests.** Skip logic that the plan's test surface
+  already covers with a unit test, unless the *integration* is the risk. If
+  the repo has no test framework, there's nothing to skip.
+- **Cover the app variants that matter** (`profile → qa.app_variants`), e.g.
+  login states in cbs-roku, `sports` and `news` targets in video-roku. Use a
+  result checkbox per variant (next rule) unless the change is clearly
+  variant-specific.
 - **Host-screen / variant coverage.** If a change is hosted on several screens
   (or behind a feature flag with on/off paths), add a result checkbox per
   variant instead of a case per variant, unless steps differ.
@@ -138,11 +148,15 @@ lines, tips), lettered sections of `TC-N` cases, priority order, sign-off.
 
 Setup guidance:
 - State **how to force hard-to-reach conditions**, easiest first: a QA
-  fixture to wait on → the `proxy` skill (mitmproxy) rewriting a named API
-  response → a throwaway local edit (state the function and "revert before
-  committing").
+  fixture to wait on → an API-response rewrite (`profile → qa.proxy`: the
+  repo's `proxy` skill in cbs-roku; a manual mitmproxy/Charles setup where
+  the repo has no skill) → a throwaway local edit (state the function and
+  "revert before committing").
 - Quote log lines and on-screen text **exactly** as they appear in the code.
-- Mention the `sideload` skill for build/deploy rather than repeating its steps.
+- For build/deploy, point to `profile → qa.sideload` (e.g. the repo's
+  `sideload` skill in cbs-roku, `cd build && bash sideload.sh` with
+  `buildconfig.json` set in video-roku) rather than repeating the steps.
+  Name the environment and target the tester should build.
 
 Save to:
 ```

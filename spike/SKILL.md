@@ -1,6 +1,6 @@
 ---
 name: spike
-description: Complete a spike / investigation ticket for the cbs-roku app. Understands the requirement definition (Jira key, pasted text, or ticket.md), evaluates the codebase to determine the effort needed, breaks the work into implementation tickets sized 1-3 story points each, and documents gaps and blockers in the current codebase. Use when asked to "do the spike for CBSENTAPPS-1234", "estimate this ticket", "size this epic", "break this down into tickets", "what would it take to build X", or "investigate feasibility of X".
+description: Complete a spike / investigation ticket for a Roku channel repo (e.g. cbs-roku, video-roku). Understands the requirement definition (Jira key, pasted text, or ticket.md), evaluates the codebase to determine the effort needed, breaks the work into implementation tickets sized 1-3 story points each, and documents gaps and blockers in the current codebase. Use when asked to "do the spike for CBSENTAPPS-1234", "estimate this ticket", "size this epic", "break this down into tickets", "what would it take to build X", or "investigate feasibility of X".
 ---
 
 # Spike: requirement → codebase evaluation → sized ticket breakdown
@@ -14,10 +14,19 @@ us, and a list of implementation tickets each sized 1-3 story points.
 `print` statement, a curl against an API, a proxy capture) are fine to answer a
 question, but revert them and never commit them.
 
+## Repo profile
+
+This skill runs in several Roku repos whose layout, tooling and workflow
+differ. Before Step 1, load the repo's `.claude/roku-repo-profile.md` as
+described in `~/.claude/skills/roku-shared/repo-profile.md` ("Loading the
+profile"). If the repo has none, draft and confirm one first; the
+codebase evaluation depends on it. "Profile → `key`" below means an entry in
+that file.
+
 ## Arguments (parse from the user's request)
-- **Ticket key** — e.g. `CBSENTAPPS-1234` or just `1234` (assume the `CBSENTAPPS-` prefix).
+- **Ticket key** — e.g. `CBSENTAPPS-1234` or just `1234` (assume the `profile → jira.project_key` prefix).
 - **Pasted text** — the ticket body, a PRD excerpt, or a Slack thread.
-- **Folder** — an existing `.vscode/efforts/...` folder containing a `ticket.md` / docs.
+- **Folder** — an existing effort folder (under `.agent/efforts/`) containing a `ticket.md` / docs.
 - `quick` — skip the deep second-order dependency sweep (Step 3d) and live probes; flag the reduced confidence in the report.
 
 If none of these is present, ask: "Share the spike — a Jira key, the ticket text, or the effort folder."
@@ -26,8 +35,8 @@ If none of these is present, ask: "Share the spike — a Jira key, the ticket te
 
 ## Step 1 — Get the requirement definition
 
-1. **Effort folder.** Look under `.vscode/efforts/` for a folder whose name contains the ticket number (it may be nested under an `epic-*` folder). If one exists, read **every** `ticket.md`, `doc-*.md`, `DOC-*`, `spec.md`, and image in it — prior spikes and API docs often live there. If none exists, the report will go into a new folder (Step 6).
-2. **Jira (fetch mode).** If a key was given and no `ticket.md` exists, fetch it via the Atlassian MCP (site `https://paramount.atlassian.net`): `getAccessibleAtlassianResources` → `getJiraIssue` with `responseContentFormat: "markdown"` and fields `summary, description, issuetype, priority, labels, parent, issuelinks, attachment, subtasks` (plus any custom field holding acceptance criteria). Also fetch the **parent epic** and **linked issues** — sibling stories frequently define the context or already cover part of the work. If the connector is unavailable, ask the user to paste the ticket.
+1. **Effort folder.** Look under `profile → effort.root` (and any `effort.legacy_roots`) for a folder whose name contains the ticket number (it may be nested under an `epic-*` folder). If one exists, read **every** `ticket.md`, `doc-*.md`, `DOC-*`, `spec.md`, and image in it — prior spikes and API docs often live there. If none exists, the report will go into a new folder (Step 6).
+2. **Jira (fetch mode).** If a key was given and no `ticket.md` exists, fetch it via the Atlassian MCP (site `profile → jira.site`): `getAccessibleAtlassianResources` → `getJiraIssue` with `responseContentFormat: "markdown"` and fields `summary, description, issuetype, priority, labels, parent, issuelinks, attachment, subtasks` (plus any custom field holding acceptance criteria). Also fetch the **parent epic** and **linked issues** — sibling stories frequently define the context or already cover part of the work. If the connector is unavailable, ask the user to paste the ticket.
 3. **Parse mode.** If text was pasted, use it as the primary source; use Jira only to fill gaps.
 
 ## Step 2 — Understand the requirement
@@ -38,7 +47,7 @@ Before touching the codebase, restate the requirement in your own words. Produce
 - **Questions the spike must answer** — spike tickets usually list goals/scope; turn each into an explicit question. If the ticket is a feature with no spike framing, the implicit questions are "how much work, how risky, what's missing?"
 - **Functional requirements** — numbered, concrete, testable statements.
 - **Non-goals / out of scope** — explicit or inferred.
-- **Platform constraints** — which brands/flavors (CBS vs. others), which environments (`config.json` prod vs. `stage.json`), which Roku OS / device classes, which entitlement states (anon, MVPD, Paramount+ bundled).
+- **Platform constraints** — which app variants (`profile → qa.app_variants`: e.g. login states in cbs-roku, `sports`/`news` targets in video-roku), which environments (`profile → conv.config_access`), which Roku OS / device classes, which entitlement states (anon, MVPD, Paramount+ bundled).
 - **Ambiguities** — each with a recommended default assumption and the impact on estimate if the assumption is wrong. Ambiguities that swing the estimate by more than a ticket are **blockers**, not just questions (see Step 4).
 
 ## Step 3 — Evaluate the codebase
@@ -46,21 +55,21 @@ Before touching the codebase, restate the requirement in your own words. Produce
 Work outward from the requirement to the code. Do this yourself for focused areas; for broad sweeps across many directories, delegate to `Explore` agents (in parallel, one per area) and keep only their conclusions.
 
 ### 3a. Orient in the repo
-This is a BrightScript / SceneGraph channel. Key locations:
+This is a BrightScript / SceneGraph channel. The profile is the map:
 
-| Area | Where |
-|------|-------|
-| Entry, global framework (logger, cache, env) | `source/main.brs`, `source/framework/` |
-| Scene + navigation | `components/scenes/appScene.*` |
-| Screens and widgets (tiles, grids, overlays) | `components/views/screens/`, `components/views/widgets/` |
-| Async work (all network I/O) | `components/tasks/**` (`baseTask`, `graphqlTask`, per-domain folders: `auth/`, `content/`, `sports/`, `video/`, `analytics/` …) |
-| API clients / service wrappers | `components/services/` (`cbs.brs`, `adobePass*.brs`, `freewheel.brs` …) |
-| Data models | `components/models/` |
-| Consent / privacy | `components/ParamountCMP/` |
-| 3rd-party SDKs | `components/libraries/` (adobe, avia, conviva) |
-| Config + remote flags | `config.json`, `stage.json`, `manifest` |
+| Area | Profile entry |
+|------|---------------|
+| Entry point, framework (logger, env) | `layout.entry_point`, `layout.source_dir`, `conv.logger` |
+| Screens, widgets, tasks, models, services | `layout.roles` (folder, base class, example file per role) |
+| Shared helpers | `layout.shared_code` |
+| Config and remote flags | `conv.config_access`, `conv.debug_flags` |
+| Consent, 3rd-party SDKs | `protected.vendored` (e.g. `components/ParamountCMP/`) |
+| Riskiest code (scene, player, base classes) | `protected.high_risk` |
 
-Components are `.xml` + `.brs` pairs in the same folder — when a component is impacted, both files usually are.
+In both known repos, components are `.xml` + `.brs` pairs in the same folder,
+so when a component is impacted both files usually are. Treat the profile as
+a starting map and confirm against the code. Where the code disagrees, the
+code wins; note the profile correction in the report.
 
 ### 3b. Find what already exists
 Grep for the domain nouns in the requirement (feature names, API paths, field names, screen names, analytics event names). For each relevant hit, record `path:line` and classify it:
@@ -73,7 +82,7 @@ Grep for the domain nouns in the requirement (feature names, API paths, field na
 Check `git log --oneline -- <path>` and recent branches for related work — the feature may be partially built on another branch (e.g. `feat/epic-*`).
 
 ### 3c. Check the data/API side
-For every piece of data the requirement needs, answer: which endpoint/GraphQL operation provides it, which task fetches it, and does the response actually contain the field? Confirm from code, docs in the effort folder, or a live capture (the `proxy` skill) — don't assume a field exists because the web app shows it. Missing or unconfirmed data is the most common blocker.
+For every piece of data the requirement needs, answer: which endpoint/GraphQL operation provides it, which task fetches it, and does the response actually contain the field? Confirm from code, docs in the effort folder, or a live capture (`profile → qa.proxy`, e.g. the repo's `proxy` skill in cbs-roku) — don't assume a field exists because the web app shows it. Missing or unconfirmed data is the most common blocker.
 
 ### 3d. Second-order impact (skip in `quick` mode)
 For each file you'd change: who instantiates it, who observes its fields, and which other screens reuse it (a tile change can ripple to every grid). Note analytics (Adobe/AVIA/Conviva/MOPS) and consent touchpoints — these frequently have hidden tracking requirements.
@@ -82,7 +91,7 @@ For each file you'd change: who instantiates it, who observes its fields, and wh
 Flag anything that touches: render-thread work (must move into a Task), timers/observers lifecycle, video player / DAI / ad (RAF, IMA, Freewheel) flows, deep linking, memory-heavy content lists, focus handling, or device-class differences (HD vs. FHD, low-end devices).
 
 ### 3f. Testability
-Note how the work can be verified: is there automated coverage for this area (check `.brighttest` / any test harness), or is it on-device manual testing only? Lack of a test seam is a gap worth recording.
+Note how the work can be verified, per `profile → test.framework`. Is there automated coverage for this area (e.g. Rooibos specs in video-roku's `tests/source/`), or is it on-device manual testing only (cbs-roku today)? A missing test seam is a gap worth recording, and so is the extra QA effort it implies in the sizing.
 
 ## Step 4 — Record gaps and blockers
 
@@ -111,10 +120,10 @@ Every claim about the codebase must cite `path:line`. If you couldn't confirm so
 - Order tickets by dependency and note parallelizable ones.
 
 ### Ticket format
-Each ticket must be ready to paste into Jira (compatible with the `ticket.md` layout used in `.vscode/efforts`):
+Each ticket must be ready to paste into Jira (compatible with the `ticket.md` layout used in the repo's effort folders):
 
 ```
-### T-N: [CBS CTV] [Roku] <concise title>  — <1|2|3> pts
+### T-N: <profile → jira.title_prefix> <concise title>  — <1|2|3> pts
 **Depends on:** T-x, B-y (or "none")
 **Summary:** what and why, 1-3 sentences.
 **Scope:**
@@ -127,7 +136,7 @@ Each ticket must be ready to paste into Jira (compatible with the `ticket.md` la
 
 ## Step 6 — Write spike-report.md
 
-Use [report-template.md](report-template.md). Save to the ticket's effort folder as `spike-report.md`. If no folder exists, create one following the existing naming convention — `.vscode/efforts/story-<number>-<Short_Title>/` (or under the matching `epic-*` folder if the parent epic already has one) — and also save the requirement there as `ticket.md` so the folder is self-contained. `.vscode/` is gitignored; nothing here gets committed.
+Use [report-template.md](report-template.md). Save to the ticket's effort folder as `spike-report.md`. If no folder exists, create `.agent/efforts/<type>-<KEY>/` (e.g. `spike-CBSENTAPPS-1234`; nested under `epic-<EPIC-KEY>/` if the ticket has a parent epic), and also save the requirement there as `ticket.md` so the folder is self-contained. The effort root is gitignored; nothing here gets committed.
 
 If `spike-report.md` already exists, summarize what changed and ask before overwriting.
 
@@ -137,7 +146,7 @@ Reply with a short summary — do not paste the whole report:
 
 ```
 Spike for <KEY> — <title>
-Report: .vscode/efforts/<folder>/spike-report.md
+Report: <effort.root>/<folder>/spike-report.md
 
 Answer: <one-line verdict: feasible / feasible with blockers / not feasible as specified>
 Total: <N> tickets, <X> pts (<range if blockers make it uncertain>)
@@ -156,4 +165,4 @@ Then stop. **Do not create Jira tickets, comment on the spike, or transition its
 - Every ticket is 1-3 points with a sizing rationale; no "TBD" estimates hiding inside a ticket.
 - Every codebase claim has a `path:line` or is marked Unverified.
 - Blockers have owners; gaps have tickets or an explicit deferral.
-- No production code was changed (`git status` matches what it was at the start, apart from files in `.vscode/`).
+- No production code was changed (`git status` matches what it was at the start, apart from files in the effort root).

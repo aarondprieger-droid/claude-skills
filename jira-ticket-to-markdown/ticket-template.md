@@ -2,7 +2,7 @@
 ## https://paramount.atlassian.net/browse/CBSENTAPPS-[NNNN]
 
 <!--
-Ticket template for .vscode/efforts/<type>-<NNNN>-<Short_Name>/ticket.md
+Ticket template for .agent/efforts/<type>-<KEY>/ticket.md
 (e.g. story-1556_fullDrm_filter_supported_events, epic-1241/epic-ticket.md).
 
 Type: story | bug | spike | epic

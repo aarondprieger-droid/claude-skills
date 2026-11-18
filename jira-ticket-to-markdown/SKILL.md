@@ -1,6 +1,6 @@
 ---
 name: jira-ticket-to-markdown
-description: Fetch a Jira ticket from its URL (or key, e.g. CBSENTAPPS-1556) and write it to .vscode/efforts as a ticket.md that follows ticket-template.md (in this skill's folder). Use when asked to pull, import, save, or create a markdown file for a Jira ticket.
+description: Fetch a Jira ticket from its URL (or key, e.g. CBSENTAPPS-1556) and write it to the repo's effort folder (always .agent/efforts/<type>-<KEY>/, nested under epic-<EPIC-KEY>/ when applicable) as a ticket.md that follows ticket-template.md (in this skill's folder). Use when asked to pull, import, save, or create a markdown file for a Jira ticket.
 ---
 
 # Jira ticket → markdown
@@ -29,11 +29,11 @@ Given a Jira ticket URL, fetch the ticket and write it to a `ticket.md` that fol
    - For an epic, get its children with `searchJiraIssuesUsingJql` using `parent = <KEY> ORDER BY rank`. Fetch key, summary, issuetype, status, assignee and story points.
    - If the Atlassian tools are unavailable or unauthorized, tell the user the claude.ai Atlassian connector needs to be authorized, and stop. Do not write a file from memory.
 
-3. **Choose the output path** under `.vscode/efforts/`:
-   - Folder name: `<type>-<NUMBER>-<Short_Name>`. The type is the lowercase issue type (`story`, `bug`, `spike`, `epic`, `task`). `Short_Name` is 2–6 words from the summary, in `Title_Case_With_Underscores`, with bracket prefixes like `[S/N CTV] [Roku]` removed. Example: `story-1814-Channel_Id_Mismatch`.
+3. **Choose the output path** under the effort root, which is always `.agent/efforts/` in the repo root (regardless of the repo profile):
+   - Folder name: `<type>-<KEY>`. The type is the lowercase issue type (`story`, `bug`, `spike`, `epic`, `task`); the key is the full Jira key. Example: `story-CBSENTAPPS-1814`.
    - File name: `ticket.md`. For epics, use `epic-ticket.md`.
-   - If the ticket's parent epic already has a folder (`.vscode/efforts/epic-<NUMBER>*`), nest the new folder inside it. Example: `epic-1241/story-1840-.../ticket.md`.
-   - Before writing, Glob for an existing folder or file for this ticket number, such as `.vscode/efforts/**/*<NUMBER>*`. If a `ticket.md` already exists, show the user what differs and ask before overwriting.
+   - If the ticket has a parent epic, nest the folder inside `epic-<EPIC-KEY>/`. Example: `.agent/efforts/epic-CBSENTAPPS-1241/story-CBSENTAPPS-1840/ticket.md`. Standalone: `.agent/efforts/story-CBSENTAPPS-1234/ticket.md`.
+   - Before writing, Glob for an existing folder or file for this ticket key, such as `.agent/efforts/**/*<KEY>*` (also search any `effort.legacy_roots`). If a `ticket.md` already exists, show the user what differs and ask before overwriting.
 
 4. **Read the template** at `ticket-template.md` in this skill's folder and fill it in:
    - Title: `# <KEY>: <summary exactly as in Jira>`. Second line: `## https://<site>/browse/<KEY>`.

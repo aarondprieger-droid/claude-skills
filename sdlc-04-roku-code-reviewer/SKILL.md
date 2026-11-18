@@ -63,6 +63,10 @@ the no-touch list, the "Conventions observed" section, and the base branch.
 
 If spec or plan is missing, ask the user to confirm the ticket ID. Do not guess.
 
+Load the repo profile (`~/.claude/skills/roku-shared/repo-profile.md` →
+"Loading the profile"). It defines this repo's house style (`layout.*`,
+`conv.*`) and its `protected.*` paths, both of which the review checks.
+
 Also load the Roku-specific checklists this review applies:
 - `../sdlc-03-roku-code-generator/03-common-mistakes.md`
 - `../sdlc-03-roku-code-generator/03-code-generation-rules.md`
@@ -93,9 +97,10 @@ Phase 3 commits its work, so uncommitted or untracked source changes at this
 point are unexpected. Include them in the review, but list them in the
 report.
 
-If the plan has no Branch section, use `develop` as the base (the same target
-`sdlc-07-github-pr-stager` uses). If `develop` does not exist on the remote,
-use the remote default branch and note it in the report.
+If the plan has no Branch section, use `profile → git.pr_base` as the base
+(the same target `sdlc-07-github-pr-stager` uses). Don't fall back to the
+GitHub default branch: in video-roku the default is still `develop` while PRs
+target `staging`. If the profile's base doesn't exist on the remote, ask.
 
 Read each changed file **in full**, not just the hunks — context around a
 hunk is where observer leaks, missing guards, and scope bugs hide.
@@ -146,7 +151,7 @@ explicitly). Flag any `AGENT NOTE:` without a matching `deviations.md` entry.
 Walk every changed file through the five axes in `04-code-review-and-quality.md`
 (its Step 3 — "Review the Implementation"). Tests don't exist yet at this
 phase — skip the methodology's "Review the Tests First" step; test coverage
-is `sdlc-05-roku-manual-tests`'s (on-device) and `sdlc-06-roku-test-validator`'s (roca) job.
+is `sdlc-05-roku-manual-tests`'s (on-device) and `sdlc-06-roku-test-validator`'s (the repo's test framework, if any) job.
 
 ### How to apply the five-axis review to Roku
 
@@ -160,9 +165,13 @@ Translate the generic axes into these concrete BrightScript / SceneGraph checks:
 - Integer vs float division, string/number coercion, `Val()` on `invalid`
 
 **2. Readability** — as written in the methodology, measured against the plan's
-"Conventions observed" section (naming, `init()` structure, file layout).
+"Conventions observed" section and each new file's **model file** (naming,
+casing, `init()` structure, header style, logger). House-style mismatches are
+Optional, or Nit when cosmetic. Don't escalate them past that: a file can be
+correct and readable while still differing from a generic example.
 
 **3. Architecture**
+- New files sit where the plan and model file put them (`profile → layout.roles`) and use the repo's base classes (`conv.task_base` etc.)
 - Follows existing component and Task-node patterns in the repo
 - Reuses existing helpers in shared `.brs` utilities instead of near-duplicates
 - Feature logic isn't bolted into shared utilities or unrelated screens
@@ -172,7 +181,8 @@ Translate the generic axes into these concrete BrightScript / SceneGraph checks:
 **4. Security** — ignore the web-specific items (SQL, XSS, npm audit). Check:
 - No tokens, auth cookies, device IDs, or PII written to `print` / debug logs
 - Deep-link params, API payloads, and remote config treated as untrusted
-- No credentials, keys, or environment URLs hard-coded outside the repo's config mechanism
+- No credentials, keys, or environment URLs hard-coded outside the repo's config mechanism (`profile → conv.config_access`)
+- No secrets added to tracked files (both known repos inject them at build time from `.env`)
 
 **5. Performance**
 - No `roUrlTransfer`, file I/O, or other blocking work on the render thread
@@ -193,6 +203,7 @@ pipeline-specific floors:
 |-----------------|--------------------------|
 | Missing AC (2a) | Partial AC (2a) |
 | No-touch file modified (2b) | Out-of-scope change (2b) |
+| `profile → protected.vendored` file modified | Unplanned edit to a `protected.high_risk` path |
 | Blocking I/O on the render thread | Unjustified deviation (2c) |
 | Crash path: unguarded `invalid` dereference reachable from normal use | Any `03-common-mistakes.md` hit |
 | Secret or PII written to logs | Observer or timer leak |
@@ -223,8 +234,9 @@ Before presenting the checkpoint:
    calls for.
 2. **Commit the fixes** — one commit per finding or logical group:
    ```
-   [TICKET-ID] Address code review — R-N <short description>
+   fix(<TICKET-ID>): address code review R-N — <short description>
    ```
+   (format per `profile → git.commit_style`)
 3. **Re-review the fixed hunks** (Steps 2–3, scoped to what changed). A fix
    can introduce a new finding.
 4. **Update the report**: mark each finding `Fixed (commit <sha>)`.

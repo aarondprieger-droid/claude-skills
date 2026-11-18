@@ -3,10 +3,12 @@ name: sdlc-07-github-pr-stager
 description: >
   Phase 7 of the Roku ticket-to-PR SDLC. Takes the validated, human-approved
   branch from sdlc-06-roku-test-validator and stages a GitHub pull request — writing
-  the final PR description, pushing the branch, opening the PR as a draft
-  against develop, applying labels, assigning reviewers from CODEOWNERS
-  (with ticket overrides), and updating the originating Jira ticket to
-  "In Review" with a comment linking the PR. Use this skill whenever the
+  the final PR description (in the repo's own PR template when it has one),
+  pushing the branch, opening the PR as a draft against the repo's PR base
+  branch from its .claude/roku-repo-profile.md (e.g. main in cbs-roku,
+  staging in video-roku), applying labels, assigning reviewers from
+  CODEOWNERS when the repo has one, and commenting on the originating Jira
+  ticket with the PR link (no status transition). Use this skill whenever the
   user approves a Phase 6 validation report and says anything like "stage
   the PR", "open the PR", "start Phase 7", "proceed to PR", or "LGTM"
   after a validation review. Always runs after sdlc-06-roku-test-validator. This
@@ -23,9 +25,18 @@ description, correct reviewers, labels, and a linked, status-updated Jira ticket
 
 **Defaults:**
 - PR state: **draft** (team removes draft when satisfied)
-- PR target: **develop** (Gitflow — never targets main directly)
-- Reviewers: **CODEOWNERS only** — no automatic assignment from ticket content
+- PR target: **`profile → git.pr_base`** (cbs-roku `main`, video-roku
+  `staging`). It may differ from the GitHub default branch (video-roku's is
+  still `develop`), so never rely on GitHub's default.
+- PR body: **the repo's template** (`profile → github.pr_template`) if it
+  has one, otherwise `references/pr-description-template.md`
+- Reviewers: **CODEOWNERS only**, if the repo has one (`github.codeowners`).
+  No automatic assignment from ticket content.
 - Jira: **post comment with PR link** only — no status transition
+
+**Repo profile:** load it before Step 0 (`~/.claude/skills/roku-shared/repo-profile.md`
+→ "Loading the profile"). Sections 2 (Git & GitHub) and 8 (Protected paths)
+drive this phase.
 
 ---
 
@@ -101,32 +112,42 @@ commit them before proceeding.
 The plan contains a PR description skeleton with placeholder sections. Fill
 every placeholder now using the full artifact context.
 
-Use the canonical PR description format in `references/pr-description-template.md`.
+**Which format:**
+- **Repo has a PR template** (`profile → github.pr_template`, e.g. cbs-roku's
+  `.github/pull_request_template.md`): use its headings, in its order, and
+  put the content below into them. Teammates review against the template
+  they know. Map content by meaning: "What changed" + "Why" go under the
+  template's description heading, the Jira link under its tickets heading,
+  the test plan under its "How to Test" heading (keeping any per-login-state
+  structure it has). Leave screenshot sections as the template's placeholder
+  text and tell the human they need adding. Assumptions and deviations go at
+  the end under an extra `## Assumptions & deviations` heading, since
+  reviewers need them even if the template has no slot.
+- **No repo template:** use `references/pr-description-template.md`.
 
 ### Filling each section:
 
-**Title:**
+**Title:** in `profile → git.commit_style`, because with squash merges
+(cbs-roku) the PR title becomes the commit on the base branch:
 ```
-[{TICKET-ID}] [Ticket summary — copied verbatim from spec]
+<type>(<TICKET-ID>): <summary in imperative mood>
 ```
-Keep it under 72 characters where possible.
+`<type>` follows the ticket (`feat` / `fix` / `chore`). Keep it under 72
+characters where possible.
 
 **What changed:**
 Write a tight, concrete bullet list — one bullet per file or logical change
 group. Not a prose paragraph. Each bullet should complete the sentence
 "This PR...":
 ```
-- Adds `components/cells/ContentCell.xml` — new grid cell component with
-  title, thumbnail, and duration fields
-- Adds `source/ContentCellLogic.brs` — observer handlers for content and
-  focus state fields
-- Edits `components/screens/HomeScreen.xml` — wires ContentCell into the
-  existing MarkupGrid
-- Edits `source/HomeScreenLogic.brs` — adds FetchContentTask creation and
-  result observer
-- Adds `components/FetchContentTask.xml` + `source/FetchContentTask.brs` —
-  async content API fetch Task node
+- Adds `components/views/widgets/grids/tiles/pregameTile.xml` + `.brs` — new
+  carousel tile showing the pre-game label and countdown
+- Edits `components/views/screens/browseScreen.brs` — observes the tile's
+  selection and routes to the pre-game flow
+- Edits `components/tasks/content/loadCarouselPageTask.brs` — maps the new
+  `pregameStart` API field onto the carousel model
 ```
+(cbs-roku paths shown; use the real paths from the change set.)
 
 **Why:**
 Pull the motivation directly from the Jira ticket description. Summarise in
@@ -134,14 +155,20 @@ Pull the motivation directly from the Jira ticket description. Summarise in
 reason, not the technical implementation.
 
 **Test plan — Automated:**
-List each roca test case from the validation report with its AC coverage:
-```
-- TEST-1 (covers AC-1): onContentChange sets title and thumbnail from content AA
-- TEST-2 (covers AC-1): onContentChange guard returns early for invalid content
-- TEST-3 (covers AC-2): FetchContentTask populates result field on success
-- TEST-4 (covers AC-2): FetchContentTask sets error field on parse failure
-- TEST-5 (covers AC-3): onContentChange guard handles empty content AA
-```
+Take this from the validation report. What it says depends on the repo's mode:
+- **Test + build** (e.g. video-roku): list each unit test with its AC
+  coverage, plus the build result.
+  ```
+  - TEST-1 (covers AC-1): HeliosSignIn parses the activation code from the response
+  - TEST-2 (covers AC-2): polling stops after the success status
+  - Build: `sideload.sh` (qa / sports) ✅
+  ```
+- **Build only** (e.g. cbs-roku): say so plainly. Don't imply test coverage
+  that doesn't exist.
+  ```
+  - No automated test framework in this repo; channel build verified (`make build` ✅).
+    All ACs are covered by the manual cases below.
+  ```
 
 **Test plan — Manual QA:**
 Copy every manual QA item from the validation report verbatim, and link
@@ -179,7 +206,9 @@ Reviewers are assigned from CODEOWNERS only. Ticket content (assignee,
 mentions) is not used for reviewer assignment.
 
 ### 3a. Read CODEOWNERS
-Look for the CODEOWNERS file at one of these standard locations:
+If `profile → github.codeowners` is `none` (true of both known repos today),
+skip to the "not configured" case below. Otherwise look for the file at the
+profile's path, or at one of these standard locations:
 ```
 CODEOWNERS
 .github/CODEOWNERS
@@ -218,8 +247,8 @@ Apply labels based on ticket type (from the spec) and content of the PR:
 | Validation report has lint warnings | `needs-lint-review` |
 | Validation report has manual QA items | `needs-device-qa` |
 | Review report has deferred findings | `needs-review-followup` |
-| PR touches `source/main.brs` | `high-risk` |
-| PR touches `manifest` | `manifest-change` |
+| PR touches any `profile → protected.high_risk` path (e.g. `source/main.brs`, the scene, base classes, config sources) | `high-risk` |
+| PR touches `manifest` or `manifest_template` | `manifest-change` |
 
 Apply all labels that match. Do not invent labels not in this table — if a
 needed label doesn't exist in the repo, note it in the staging summary and
@@ -235,7 +264,7 @@ Use the GitHub MCP connector to create the pull request:
 title:     [constructed in Step 2]
 body:      [full PR description from Step 2]
 head:      [branch-name]
-base:      develop
+base:      [profile → git.pr_base]
 draft:     true
 reviewers: [GitHub usernames from Step 3]
 labels:    [labels from Step 4]
@@ -264,10 +293,10 @@ POST /rest/api/3/issue/[TICKET-ID]/comment
 PR #[N]: [PR title]
 [PR URL]
 
-Branch: [branch-name] → develop
+Branch: [branch-name] → [base]
 Status: Draft — awaiting team review
 
-Validation: [N] roca tests passing | [N] lint warnings | Package build ✅
+Validation: [N unit tests passing | no test framework in this repo] | Build ✅
 Manual QA: [N] items to verify on device after merge (see PR description)
 ```
 
@@ -308,7 +337,7 @@ The draft PR is live for [TICKET-ID].
 **PR:**       #[N] — [PR title]
              [PR URL]
 
-**Branch:**   [branch-name] → develop
+**Branch:**   [branch-name] → [base]
 **State:**    Draft
 **Reviewers:** [GitHub usernames]
 **Labels:**   [labels]
@@ -316,13 +345,11 @@ The draft PR is live for [TICKET-ID].
 **Jira:**
   Comment: posted with PR link (no status transition — managed manually)
 
-**Reviewers assigned from CODEOWNERS:**
-
 **What's next:**
   1. Review the PR description and diff: [PR URL]
   2. Verify the manual QA items on a Roku device after merging
   3. Remove draft status when you're happy with the review
-  4. Team reviews and approves → squash merge into develop
+  4. Team reviews and approves → merge into [base] (`profile → git.merge_style`)
 
 The SDLC pipeline for [TICKET-ID] is complete. 🎉
 

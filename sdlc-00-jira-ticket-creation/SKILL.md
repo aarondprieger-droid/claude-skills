@@ -30,13 +30,18 @@ Two inputs are required:
 | Input | Example |
 |-------|---------|
 | Ticket key | `CBSENTAPPS-1759` |
-| Output folder | `.vscode/efforts/epic-1223-ent-pregame/story-1759_7_Pre-game_Tile_Label_Update` |
+| Output folder | `.agent/efforts/epic-CBSENTAPPS-1223/story-CBSENTAPPS-1759` |
 
-- If only a number is given (e.g. `1759`), assume the `CBSENTAPPS-` project prefix.
+The effort root is always `.agent/efforts/` (see `sdlc-08-checkpoint-gate` →
+"The effort folder"). Folders are named `<type>-<TICKET-KEY>`, nested under
+`epic-<EPIC-KEY>/` when the ticket has a parent epic. The Jira project comes
+from the repo profile (`.claude/roku-repo-profile.md` → `jira.project_key`).
+
+- If only a number is given (e.g. `1759`), assume the `profile → jira.project_key` prefix (`CBSENTAPPS-`).
 - The output folder is **pre-created and supplied by the user**. Do not invent
-  or create it. If no folder is supplied, look under `.vscode/efforts/` for a
-  single existing folder whose name contains the ticket number
-  (e.g. `story-1759*`). If exactly one matches, confirm it with the user; if
+  or create it. If no folder is supplied, look under `.agent/efforts/` (recursively, plus any `effort.legacy_roots`) for a
+  single existing folder whose name contains the full ticket key
+  (e.g. `story-CBSENTAPPS-1759`). If exactly one matches, confirm it with the user; if
   none or several match, ask the user for the folder path.
 - If the supplied folder does not exist, stop and ask — do not create it.
 

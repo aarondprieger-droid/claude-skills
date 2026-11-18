@@ -2,7 +2,7 @@
 
 Canonical format for `manual-test-cases.md`, produced by `sdlc-05-roku-manual-tests`
 (Phase 5). Modelled on the CBSENTAPPS-1627 file at
-`.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/manual-test-cases.md`.
+`.agent/efforts/epic-CBSENTAPPS-1223/story-CBSENTAPPS-1627/manual-test-cases.md`.
 
 Rules for filling it in:
 - Delete any section that does not apply (e.g. no regression cases). Never leave placeholder text.
@@ -23,13 +23,13 @@ These cases cover the changes in this ticket:
 - [Behaviour or code area 2]
 - [...]
 
-[One line on why these are manual, e.g. "Automated tests are deferred to the end of the epic (spec Q1). These cases are the verification for this ticket." or "These cover the runtime-only ACs that roca cannot test."]
+[One line on why these are manual, e.g. "Automated tests are deferred to the end of the epic (spec Q1). These cases are the verification for this ticket." or "These cover the runtime-only ACs that unit tests cannot reach." or "This repo has no automated tests, so these cases are the verification for every AC."]
 
 ---
 
 ## Setup
 
-**Build:** [How to sideload — environment, manifest/config flags, debug console port, anything already set in the working tree.]
+**Build:** [How to sideload per `profile → qa.sideload`: environment, target/brand (`qa.app_variants`), manifest/config flags, debug console port, anything already set in the working tree.]
 
 **[The states / preconditions]:** [Table or list of the distinct launch states the cases refer to, and how to reach each one.]
 
@@ -39,7 +39,7 @@ These cases cover the changes in this ticket:
 
 **Levers per case:** [Config values, flags, API response fields, auth state, or device settings that steer a case toward a given outcome.]
 
-**Forcing [the hard-to-reach condition]:** [Ordered, easiest first. Typical options: a QA fixture you can wait on; the `proxy` skill (mitmproxy) rewriting a named API response; a throwaway local edit — and state clearly "Revert it before committing."]
+**Forcing [the hard-to-reach condition]:** [Ordered, easiest first. Typical options: a QA fixture you can wait on; an API-response rewrite per `profile → qa.proxy` (the repo's `proxy` skill if it has one); a throwaway local edit — and state clearly "Revert it before committing."]
 
 **Log lines to watch** (`logger().info` / `print`):
 - `[exact log text]`: [when it prints and what it tells you]

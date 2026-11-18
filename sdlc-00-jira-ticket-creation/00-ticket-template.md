@@ -29,7 +29,7 @@ structure preserved}
 ## Example
 
 From `CBSENTAPPS-1759`
-(`.vscode/efforts/epic-1223-ent-pregame/story-1759_7_Pre-game_Tile_Label_Update/ticket.md`):
+(`.agent/efforts/epic-CBSENTAPPS-1223/story-CBSENTAPPS-1759/ticket.md`):
 
 ```markdown
 # [CBS CTV] [Roku] [Step 7] Pre-game Tile Label Update
@@ -50,5 +50,5 @@ When an event enters the Pregame state:
 ...
 
 ## Attachments
-- .vscode/efforts/epic-1223-ent-pregame/story-1759_7_Pre-game_Tile_Label_Update/image.webp
+- .agent/efforts/epic-CBSENTAPPS-1223/story-CBSENTAPPS-1759/image.webp
 ```

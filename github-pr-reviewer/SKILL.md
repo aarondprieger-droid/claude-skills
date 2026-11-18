@@ -85,24 +85,35 @@ Notes:
 
 ## Step 1 — Load context
 
+### 1-pre. Repo profile
+
+Load the repo's `.claude/roku-repo-profile.md` (see
+`~/.claude/skills/roku-shared/repo-profile.md` → "Loading the profile"). It
+gives this repo's house style (`layout.*`, `conv.*`), protected paths, effort
+root, and test framework. Readability findings are judged against these and
+the surrounding code, never against a generic Roku layout. If there's no
+profile, don't block the review: use the surrounding code as the style
+reference, and suggest creating a profile at the end.
+
 ### 1a. Ticket artifacts (optional but preferred)
 
 Extract ticket IDs from the PR title, body, branch name, and commit messages
-(e.g. `CBSENTAPPS-1627`, `pregame-1627`, `feat/epic-1223/...`). Then look for
-matching artifacts under `.vscode/efforts/` — they are nested by epic and story,
-for example:
+(e.g. `CBSENTAPPS-1627`, `fix(1920): …`, `chore/1274/...`). Then look for
+matching artifacts under `profile → effort.root` (and any
+`effort.legacy_roots`). They are nested by epic and story, for example:
 
 ```
-.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/
+<effort.root>/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/
   ticket.md        ← original ticket text
   spec.md          ← AC assertions (ground truth)
   plan.md          ← file plan, no-touch list, conventions
   deviations.md    ← plan deviations (may not exist)
 ```
 
-Search with a glob like `.vscode/efforts/**/*<ticket-number>*`. Also check the
-PR head itself (`git show origin/pr/<N>:.vscode/efforts/...`) in case the
-artifacts were added in the PR.
+Search with a glob like `.agent/efforts/**/*<ticket-key>*`
+(plus any legacy roots such as `.vscode/efforts/`). Also check the PR head itself
+(`git show origin/pr/<N>:.agent/efforts/...`) in case the artifacts were added
+in the PR.
 
 - **Artifacts found** → run the full ticket trace in Step 3 (AC, scope, deviations).
 - **Only `ticket.md` found** → derive the ACs from the ticket text and trace
@@ -138,9 +149,14 @@ git grep -n "<symbol>" origin/pr/<N> -- '*.brs' '*.xml'
 ```
 
 Ignore pure noise files when assessing scope (lockfiles, generated output),
-but do flag changes to `manifest`, `config.json`, `stage.json`, or other
-environment/config files — these are frequently committed by accident and are
-at least Required unless the PR clearly intends them.
+but do flag changes to `manifest` and the repo's config sources
+(`profile → conv.config_access`: `config.json` / `stage.json` in cbs-roku;
+`env_*/configs/`, `env_*/manifest`, `manifest_template`, `build/buildconfig.json`
+in video-roku). These are frequently committed by accident, especially
+files a local build rewrites (`profile → build.side_effects`), and are at
+least Required unless the PR clearly intends them. Edits inside
+`profile → protected.vendored` are Critical unless the PR is explicitly a
+vendor upgrade.
 
 ---
 
@@ -189,10 +205,13 @@ Walk every changed file through the five axes in `04-code-review-and-quality.md`
 SceneGraph translations from `../sdlc-04-roku-code-reviewer/SKILL.md` → "How to apply
 the five-axis review to Roku" (correctness, readability, architecture,
 security, performance checks). Measure readability against the conventions in
-`plan.md` if present, otherwise against the surrounding code in the repo.
+`plan.md` if present, otherwise against the profile and the surrounding code
+in the repo. House-style differences are Optional or Nit, not Required.
 
-If the PR includes tests (e.g. roca / `*.spec.brs`), review the tests first
-per the methodology. If it has none, don't penalise that on its own — note
+If the PR includes tests (e.g. Rooibos `*.spec.bs` under `tests/source/` in
+video-roku; see `profile → test.*`), review the tests first per the
+methodology, including any `test.registration` step such as a new source file
+missing from `brighttest.json` `sourceGlobs`. If it has none, don't penalise that on its own — note
 untested logic-heavy code as Optional.
 
 Run every item in `03-common-mistakes.md` against the diff — any hit is at
@@ -220,7 +239,7 @@ head — drop anything you can't substantiate.
 Number findings `R-1`, `R-2`, … in severity order. Save to:
 
 ```
-.vscode/efforts/pr-reviews/PR-<N>-review.md
+<profile → effort.root>/pr-reviews/PR-<N>-review.md
 ```
 
 Use this structure:
@@ -310,7 +329,7 @@ Findings: N Critical, N Required, N Optional, N Nit
   R-2 [Required] <summary> — path:line
   ...
 
-Full report: .vscode/efforts/pr-reviews/PR-<N>-review.md
+Full report: <effort.root>/pr-reviews/PR-<N>-review.md
 ```
 
 Then offer the next actions — but **do not perform any of them unprompted**:

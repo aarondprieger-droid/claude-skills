@@ -1,18 +1,29 @@
 # BrightScript + SceneGraph Design Patterns
 
 Reference for the `sdlc-02-roku-implementation-planner` during Step 2 (convention scan)
-and Step 3 (file plan design). Use these as defaults when the codebase scan
-does not reveal an existing pattern.
+and Step 3 (file plan design).
+
+**How to use this file.** The platform behaviour here (Task threads,
+observers, field types, `invalid` handling) holds in every Roku repo.
+**Paths, file names, base classes and include lists are illustrative only.**
+In a real plan they come from the repo profile (`layout.roles`,
+`conv.file_naming`, `conv.task_base`, `layout.shared_code`) and from the
+model file chosen in Step 1. For example, a cbs-roku task extends `BaseTask`
+and lives in `components/tasks/<domain>/`; a video-roku one extends
+`BaseService` in `components/services/`. Neither extends raw `Task`, as the
+minimal examples below do.
 
 ---
 
 ## Component–logic pairing (the fundamental unit)
 
-Every SceneGraph component consists of two files:
+Every SceneGraph component consists of two files, normally side by side in
+the same `components/` folder (that's the rule in both known repos; check
+`profile → layout.logic_placement`):
 
 ```
-components/PlayerCard.xml       ← declares structure and interface
-source/PlayerCardLogic.brs      ← implements behaviour
+components/<role-folder>/PlayerCard.xml   ← declares structure and interface
+components/<role-folder>/PlayerCard.brs   ← implements behaviour
 ```
 
 The `.xml` file links to the `.brs` via:
@@ -21,7 +32,8 @@ The `.xml` file links to the `.brs` via:
   <interface>
     <field id="content" type="assocarray" onChange="onContentChange"/>
   </interface>
-  <script type="text/brightscript" uri="pkg:/source/PlayerCardLogic.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/<role-folder>/PlayerCard.brs"/>
+  <!-- plus the shared helpers the model file includes, e.g. pkg:/components/shared/utils.brs -->
   <children>
     <!-- static layout here -->
   </children>
@@ -103,7 +115,7 @@ end sub
 Use Task nodes for all network calls, file I/O, or CPU-heavy work. Never block
 the render thread.
 
-### Task XML (`components/FetchContentTask.xml`):
+### Task XML (`components/<task-folder>/FetchContentTask.xml`):
 ```xml
 <component name="FetchContentTask" extends="Task">
   <interface>
@@ -111,11 +123,11 @@ the render thread.
     <field id="result"     type="assocarray"/>   <!-- output -->
     <field id="error"      type="string"/>       <!-- output -->
   </interface>
-  <script type="text/brightscript" uri="pkg:/source/FetchContentTask.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/<task-folder>/FetchContentTask.brs"/>
 </component>
 ```
 
-### Task BrightScript (`source/FetchContentTask.brs`):
+### Task BrightScript (`components/<task-folder>/FetchContentTask.brs`):
 ```brightscript
 sub runCpuThread()   ' Note: called "run" in older Roku OS versions
   contentId = m.top.contentId

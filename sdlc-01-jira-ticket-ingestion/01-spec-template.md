@@ -84,8 +84,11 @@ AC-2:
 
 | File | Action | Reason |
 |------|--------|--------|
-| `components/[File].xml` | create \| edit \| delete | [Why] |
-| `source/[File].brs` | create \| edit \| delete | [Why] |
+| `components/[role-folder]/[Name].xml` | create \| edit \| delete | [Why. For create: "mirrors `<existing file>`"] |
+| `components/[role-folder]/[Name].brs` | create \| edit \| delete | [Why] |
+
+> Paths follow the repo profile (`layout.roles`, `layout.logic_placement`).
+> In both known repos the `.brs` sits beside its `.xml`.
 
 ### Potential — may need updating (verify during Phase 2)
 

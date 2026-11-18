@@ -1,340 +1,241 @@
 ---
 name: sdlc-06-roku-test-validator
 description: >
-  Phase 6 of the Roku ticket-to-PR SDLC. Takes the reviewed code and manual test cases approved in
-  sdlc-04-roku-code-reviewer and validates it by writing roca unit tests, running
-  bslint, and executing a channel package build — then produces a
-  validation-report.md the human must approve before PR staging begins.
-  Use this skill whenever the user approves the Phase 5 manual test cases and says
-  anything like "proceed to testing", "start Phase 6", "run the tests", "validate
-  the code", or "LGTM" after manual test cases. Always runs after
-  sdlc-05-roku-manual-tests and before sdlc-07-github-pr-stager. Test failures always
-  block approval. Lint warnings are reported but do not block. Never proceed
-  to Phase 7 without explicit human approval of the validation report.
+  Phase 6 of the Roku ticket-to-PR SDLC. Takes the reviewed code and the
+  manual test cases approved in sdlc-05-roku-manual-tests and validates the
+  branch with whatever the repo actually has, as listed in its
+  .claude/roku-repo-profile.md: it writes and runs unit tests where the repo
+  has a test framework (e.g. Rooibos via brighttest in video-roku), runs lint
+  where configured, and always runs the repo's channel build (e.g. make build
+  in cbs-roku, build/sideload.sh in video-roku). It then produces a
+  validation-report.md the human must approve before PR staging begins. Use
+  this skill whenever the user approves the Phase 5 manual test cases and says
+  anything like "proceed to testing", "start Phase 6", "run the tests",
+  "validate the code", "build it", or "LGTM" after manual test cases. Always
+  runs after sdlc-05-roku-manual-tests and before sdlc-07-github-pr-stager.
+  Test and build failures block approval; a repo with no test framework or
+  linter is reported, not blocked. Never proceed to Phase 7 without explicit
+  human approval of the validation report.
 ---
 
 # Skill: sdlc-06-roku-test-validator
 
-Phase 6 of the Roku Ticket-to-PR SDLC. Writes roca unit tests covering the
-approved plan's test surface, runs the full validation suite (lint → tests →
-package build), and produces a human-approved `validation-report.md`.
+Phase 6 of the Roku Ticket-to-PR SDLC. Validates the feature branch with the
+repo's own tooling (unit tests where they exist, lint where it's configured,
+and the channel build always) and produces a human-approved
+`validation-report.md`.
 
 **Pipeline position:** Phase 6 of 7 → receives approved manual test cases → output feeds `sdlc-07-github-pr-stager`
 
-**Test framework:** roca (headless BrightScript unit testing, no device needed)
-**CI:** GitHub Actions (tests must pass locally before checkpoint presentation)
+**Repo profile, effort folder and branch rules:** see `sdlc-08-checkpoint-gate`
+→ "Shared pipeline conventions". Every tool, command and path in this phase
+comes from the repo profile (`.claude/roku-repo-profile.md`, sections 5–6).
+Repos differ a lot here. In the two known repos:
+
+| | cbs-roku | video-roku |
+|---|---|---|
+| Unit tests | none (`test.phase6_policy`: build only) | Rooibos via brighttest, `npm test` |
+| Lint | none | none |
+| Build | `make build`, safe to run | `cd build && bash sideload.sh`; rewrites tracked files and installs to a device |
+
 **Failure policy:**
-- 🔴 Test failures       → BLOCK — checkpoint cannot be approved until fixed
-- 🟡 Lint warnings       → REPORT only — human decides, does not block
-- 🔴 Package build error → BLOCK — checkpoint cannot be approved until fixed
+- 🔴 Test failures (when the repo has tests) → BLOCK until fixed
+- 🔴 Build failure → BLOCK until fixed
+- 🟡 Lint warnings → reported; the human decides
+- 🟡 No test framework / no linter in this repo → reported as a note, never
+  a block. The ACs are covered by the Phase 5 manual cases instead.
 
 ---
 
 ## Step 0 — Load context
 
-Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate` → "Shared pipeline
-conventions", and confirm you are on the plan's feature branch
-(`git branch --show-current`). Then load these artifacts before writing a
-single test:
+Load the repo profile (`~/.claude/skills/roku-shared/repo-profile.md` →
+"Loading the profile"). Read sections 5 (Build) and 6 (Tests & lint) closely.
+They decide which of Steps 2–3 apply.
+
+Resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`, and confirm you are on
+the plan's feature branch (`git branch --show-current`). Then load:
 
 ```
-{EFFORT-DIR}/plan.md     ← test surface defined in Phase 2
-{EFFORT-DIR}/spec.md     ← AC assertions (ground truth)
-{EFFORT-DIR}/review-report.md  ← Phase 4 review: runtime-only ACs, fixed findings
-{EFFORT-DIR}/manual-test-cases.md  ← Phase 5 manual cases (do not duplicate in roca)
+{EFFORT-DIR}/plan.md               ← test surface defined in Phase 2
+{EFFORT-DIR}/spec.md               ← AC assertions (ground truth)
+{EFFORT-DIR}/review-report.md      ← runtime-only ACs, fixed findings
+{EFFORT-DIR}/manual-test-cases.md  ← Phase 5 manual cases (don't duplicate them as unit tests)
 ```
 
-From the **plan**, extract:
-- The full test surface table (TEST-N entries with linked ACs)
-- Mocking needs (API responses, Task node results to stub)
-- Edge cases flagged for coverage
-- Manual QA items (on-device only — these go into the report, not into roca)
+From the **plan**, extract the test surface (TEST-N entries with linked ACs,
+spec files, any registration steps), mocking needs, edge cases, and Manual QA
+items.
 
-From the **spec**, extract all GIVEN/WHEN/THEN assertions. Cross-reference
-against the test surface — every AC must map to at least one TEST-N entry.
-If any AC is uncovered, add a test case now before writing any code.
+From the **spec**, extract all GIVEN/WHEN/THEN assertions.
 
-From the **review report**, extract:
-- Runtime-only ACs — add each to the Manual QA list
-- Findings fixed in Phase 4 — add a regression test for each one that is
-  unit-testable (these were real bugs; a test keeps them fixed)
+From the **review report**, extract runtime-only ACs (to Manual QA) and the
+findings fixed in Phase 4 (regression tests where they can be unit-tested).
+
+## Step 1 — Choose the validation mode
+
+| `profile → test.framework` | Mode | What runs |
+|---|---|---|
+| A framework (e.g. Rooibos via brighttest) | **Test + build** | Steps 2, 3a (if lint), 3b, 3c |
+| `none` | **Build only** | Step 3a (if lint) and 3c. Skip Step 2 and 3b. |
+
+Always follow `test.phase6_policy` where it says something more specific.
+State the mode in your first message of the phase, e.g. "cbs-roku has no
+test framework. Per its profile, Phase 6 is build-only, and the ACs are
+covered by the Phase 5 manual cases."
+
+**Build-only mode is a complete, passing outcome, not a degraded one.** Don't
+install a test framework, scaffold test infrastructure, or write tests nothing
+can run. If the human wants tests in such a repo, that's a separate ticket.
 
 ---
 
-## Step 1 — Confirm roca setup
+## Step 2 — Write the unit tests (Test + build mode only)
 
-Before writing tests, verify roca is installed and configured in the repo.
-Check for these files and their key contents:
+### 2a. Follow the repo's test conventions
 
-```
-package.json       — roca listed as devDependency: "@rokucommunity/roca"
-bsconfig.json      — rootDir, files globs, and roca plugin entry
-jest.config.js     — optional, roca can use its own config
-```
+Everything about the tests comes from the profile and the repo itself:
+- **Where and how they're named:** `test.location`, `test.file_pattern`
+  (video-roku: `tests/source/<Subject>.spec.bs`; host components and fakes
+  live in `tests/components/`, fixtures in `tests/fixtures/`).
+- **Syntax and patterns:** if `test.helper_skill` names a repo-local skill
+  (video-roku: `writing-rooibos-tests`), read it and follow it. It reflects
+  how the repo's tests are actually written. Also read 1–2 existing spec files
+  as models (nearest-neighbour rule, `roku-shared/repo-profile.md`).
+- **Registration:** do any `test.registration` step. In video-roku, a source
+  file under test must be added to `sourceGlobs` in `brighttest.json`, or
+  the spec can't see it.
 
-For the expected shape of each config file, see:
-`references/roca-setup.md`
+See `references/test-frameworks.md` for what's known about each framework
+and what to do when a repo uses one not listed there.
 
-If roca is **not yet installed**, do not install it silently. Present the
-required setup steps to the human and ask them to run:
+### 2b. Coverage
 
-```bash
-npm install --save-dev @rokucommunity/roca
-```
+Write tests in this order:
+1. **One test per AC that has unit-testable logic.** Cover the GIVEN/WHEN/THEN
+   directly.
+2. **Regression tests for Phase 4 fixes** that can be unit-tested. These were
+   real bugs, and a test keeps them fixed.
+3. **Edge cases from the plan**: empty arrays, `invalid` inputs, error responses.
+4. **Guard clauses**: each `if x = invalid then return` in new code handles
+   bad input without crashing.
 
-Then confirm setup is complete before proceeding.
-
-If roca **is installed**, note the version and confirm it matches the
-patterns in `references/roca-setup.md`. Adapt test syntax to the installed
-version if there are minor differences.
-
----
-
-## Step 2 — Write the test files
-
-### 2a. File location and naming
-
-roca test files live alongside source files in a `__tests__/` directory that
-mirrors the `source/` structure:
-
-```
-source/PlayerCardLogic.brs          ← source under test
-source/__tests__/PlayerCardLogic.test.brs   ← roca test file
-```
-
-One test file per source file. Do not create a test file for `.xml` components
-directly — test the paired `.brs` logic file instead.
-
-Task node `.brs` files also get their own test file:
-```
-source/FetchContentTask.brs
-source/__tests__/FetchContentTask.test.brs
-```
-
-### 2b. Test file structure
-
-Every roca test file follows this structure:
-
-```brightscript
-' ============================================================
-' [ComponentName]Logic.test.brs
-' Tests for [ComponentName]Logic.brs
-' Ticket: [TICKET-ID]
-' Covers: [AC-1, AC-2, ...]
-' ============================================================
-
-function TestSuite__[ComponentName]() as object
-  this = BaseTestSuite()
-  this.Name = "[ComponentName]"
-
-  this.addTest("TEST-1: [description from plan]", test_[testName])
-  this.addTest("TEST-2: [description from plan]", test_[testName])
-  ' ... one addTest per TEST-N entry
-
-  return this
-end function
-
-' ----- TEST-1 ------------------------------------------------
-function test_[testName]() as string
-  ' Arrange
-  [setup code]
-
-  ' Act
-  [invoke the function under test]
-
-  ' Assert
-  return m.assertXxx([actual], [expected], "[failure message]")
-end function
-```
-
-See `references/roca-patterns.md` for the full assertion API, mocking
-patterns, and Task node testing techniques.
-
-### 2c. Coverage requirements
-
-Write tests in this priority order:
-
-1. **One test per AC assertion** — direct GIVEN/WHEN/THEN coverage. These are
-   non-negotiable; every AC must be tested.
-
-2. **Edge cases from the plan** — empty arrays, invalid/null inputs, error
-   responses. Write these after AC coverage is complete.
-
-3. **Guard clause tests** — verify that each `if x = invalid then return`
-   guard in the generated code does not crash and returns gracefully.
-
-Do NOT write tests for:
-- SceneGraph rendering or visual layout (not testable in roca)
-- Focus or key-press behaviour (on-device only)
-- Anything flagged as "Manual QA" in the plan
-
-### 2d. Mocking Task nodes and external dependencies
-
-roca runs BrightScript without a Roku device, so `roUrlTransfer`, `roSGNode`
-creation, and other platform objects must be stubbed. See
-`references/roca-patterns.md` → "Mocking" section for the canonical approach.
-
-The general pattern — inject a stub AA instead of a real roSGNode:
-
-```brightscript
-function test_fetchReturnsContent() as string
-  ' Arrange — stub the task result directly
-  mockResult = { title: "Test Video", thumbnailUrl: "https://example.com/thumb.jpg" }
-
-  ' Act — call the handler that processes a task result
-  result = processTaskResult(mockResult)
-
-  ' Assert
-  return m.assertEqual(result.title, "Test Video", "title should match mock")
-end function
-```
+Don't write unit tests for rendering, layout, focus or key handling. Those
+belong in Manual QA. Never write a test that can't fail just to fill the
+coverage table. An honest "⬜ Manual QA" row is more useful than a vacuous ✅.
 
 ---
 
-## Step 3 — Run the validation suite
+## Step 3 — Run the validation
 
-Run all three checks in this order. Stop at the first 🔴 blocker and report
-before continuing.
+Run in this order. Stop at the first 🔴 blocker, fix it, and re-run from the
+top. A source fix can break an earlier step.
 
-### 3a. bslint
+### 3a. Lint (only if `lint.command` is set)
 
-```bash
-npx bslint
-```
+Run `profile → lint.command`. Errors block; warnings are recorded with a
+judgment (expected or review-recommended). If `lint.command` is `none`, note
+"lint not configured in this repo" in the report and move on. That isn't a
+finding against the ticket.
 
-Expected output: zero errors. Warnings are acceptable.
+### 3b. Unit tests (Test + build mode only)
 
-Capture the full output. For each warning, record:
-- File and line number
-- Warning code and message
-- Judgment: expected (e.g. unused variable in a stub) or unexpected
+Run `profile → test.command` (video-roku: `npm test`). Zero failures are
+required. Capture totals and, for each failure, the test name, file, expected
+vs actual, and message.
 
-If bslint errors are found (not warnings — errors), they block. Fix them
-before proceeding to 3b.
+When a test fails, decide whether the test or the source is wrong and fix
+that one. A source fix goes on the feature branch with its own commit (see
+Error handling).
 
-### 3b. roca test suite
+### 3c. Channel build (always)
 
-```bash
-npx roca
-```
+Run `profile → build.command` from `build.cwd`. Before running, read
+`build.side_effects` and `build.prereqs`:
 
-All tests must pass. Zero failures permitted.
+- **No side effects on tracked files** (cbs-roku `make build`): run it.
+- **Rewrites tracked files or touches a device** (video-roku `sideload.sh`):
+  1. Tell the human what the build will do (files it regenerates, the device
+     it installs to) and ask before running. The device install is an action
+     on hardware, and the file rewrites can collide with their own local
+     edits.
+  2. Record `git status --porcelain` before the build.
+  3. Run the build.
+  4. Afterwards, `git restore` **only** the tracked files that were clean
+     before the build and are now modified. Never restore a file the human had
+     already modified. List anything you left alone.
+- **Missing prerequisites** (e.g. no `.env` secrets): a build that warns about
+  placeholder secrets is still a valid local validation build. Note the
+  warning. If the build refuses to run, report what's missing and ask.
 
-Capture:
-- Total test count
-- Pass count
-- Fail count
-- For each failure: test name, file, line, expected vs actual
-
-If any test fails, fix the issue — either the test or the source code,
-depending on which is wrong — and re-run before proceeding to 3c.
-
-Do NOT proceed to the package build with failing tests.
-
-### 3c. Channel package build
-
-Zip the channel directory to verify it forms a valid Roku package. If the
-repo uses `roku-deploy` or a Makefile target, use that. Otherwise:
-
-```bash
-# Using roku-deploy (if configured)
-npx roku-deploy --package
-
-# Or manual zip (Roku format: zip contents, not the folder)
-cd /path/to/channel && zip -r ../channel.zip . -x "*.git*" -x "node_modules/*"
-```
-
-A successful build produces a `.zip` file with no errors. Confirm:
-- Build completed without errors
-- Output file exists and is non-zero bytes
-- No missing `<script>` URI warnings in the build output (these indicate
-  a `.brs` file referenced in XML that doesn't exist on disk)
+Judge success by `build.success_check`, not by exit code alone. In
+video-roku, a failed device install after the zip is written is reported
+separately and isn't a build failure. Also scan the output for `<script>` URI
+or missing-file errors. Those mean an `.xml` references a `.brs` that isn't
+where the URI says.
 
 ---
 
 ## Step 4 — Produce validation-report.md
 
-Assemble all results using the template in `references/validation-report-template.md`.
+Fill in `references/validation-report-template.md`, keeping only the sections
+for the checks that ran in this repo's mode. Save it beside the other phase
+artifacts, where `sdlc-07-github-pr-stager` reads it:
 
-Save to the effort folder, next to the other phase artifacts. This is where
-`sdlc-07-github-pr-stager` reads it:
 ```
 {EFFORT-DIR}/validation-report.md
 ```
 
-Commit the test files on the feature branch. Don't commit the report: it lives
-in `.vscode/` (gitignored) like every other effort artifact, and Phase 7 puts
-its results into the PR description.
+Commit only the test files and any registration change (e.g.
+`brighttest.json`) on the feature branch, in `profile → git.commit_style`:
+
 ```bash
-git add <each test file you wrote>
-git commit -m "[TICKET-ID] Add roca tests"
+git add <each test file you wrote> <registration file, if changed>
+git commit -m "test(<TICKET-ID>): add unit tests for <subject>"
 ```
+
+Don't commit the report (the effort root is gitignored), build output, or any
+file the build regenerated. In build-only mode, Phase 6 usually commits
+nothing.
 
 ---
 
 ## Step 5 — Present for Checkpoint 6 approval
 
-Determine overall status before presenting:
-
-- If any test failed or the build failed → status is 🔴 BLOCKED
-- If all tests pass and build succeeds, but lint warnings exist → status is 🟡 PASSING WITH WARNINGS
-- If everything is clean → status is 🟢 PASSING
-
-Present with this framing:
+Overall status:
+- Any test failure or build failure → 🔴 BLOCKED
+- Everything that ran passed, but there are lint warnings or notes (e.g. build-only mode, device install skipped) → 🟡 PASSING WITH NOTES
+- Everything that ran passed cleanly → 🟢 PASSING
 
 ```
 ## Checkpoint 6 — Validation report
 
-Validation complete for [TICKET-ID]. Overall status: [🟢 PASSING | 🟡 PASSING WITH WARNINGS | 🔴 BLOCKED]
+Validation complete for [TICKET-ID] in [repo] ([Test + build | Build only]). Overall status: [🟢 | 🟡 | 🔴]
 
-**roca tests:**    [N] passed, [0] failed  ← must be 0 failures to proceed
-**bslint:**        [0 errors, N warnings]
-**Package build:** [✅ success | ❌ failed]
+**Unit tests:**    [N passed, 0 failed | "none — no test framework in this repo (profile)"]
+**Lint:**          [0 errors, N warnings | "not configured in this repo"]
+**Build:**         [✅ <output zip> | ❌ failed] [— device install: ✅ | skipped | failed (not blocking)]
 
 **AC coverage:**
   AC-1 → TEST-1 ✅
-  AC-2 → TEST-2 ✅
+  AC-2 → ⬜ Manual QA (TC-3)
   [...]
 
-**Lint warnings:** [N] (listed in report — review but not blocking)
-**Manual QA items:** [N] (listed in report — verify on device after merge)
+**Working tree after build:** [clean | restored <files> | left alone: <files you had modified>]
+**Manual QA items:** [N] (in report and manual-test-cases.md)
 
 Full report at: [EFFORT-DIR]/validation-report.md
 
-[If 🔴 BLOCKED:]
-  ❌ Cannot proceed until failures are fixed. I'll address them now.
-  [Fix the failures, re-run, update the report, re-present this checkpoint.]
-
-[If 🟢 or 🟡:]
-  To approve and proceed to Phase 7 (PR staging), reply: "approved" or "LGTM"
-  To request changes, describe what to fix.
+To approve and proceed to Phase 7 (PR staging), reply: "approved" or "LGTM"
+To request changes, describe what to fix.
 ```
 
-**Hard rule:** If status is 🔴 BLOCKED, do not present the approval prompt.
-Fix the failures first, re-run the full suite, update the report, then
-re-present. Never ask the human to approve a failing validation.
+**Hard rule:** if status is 🔴 BLOCKED, don't present the approval prompt.
+Fix the failure, re-run, update the report, and re-present. Never ask the
+human to approve a failing validation.
 
 **Do not proceed to `sdlc-07-github-pr-stager` until the human explicitly approves.**
-Approval phrases: "approved", "LGTM", "looks good", "proceed", "go ahead".
-
----
-
-## Step 6 — Update the SDLC definition (first ticket only)
-
-If this is the first time Phase 6 has been run on this project, update the
-SDLC definition to lock in the test framework decision:
-
-```
-../roku-sdlc-definition.md  →  Test Framework: roca
-```
-
-Also add the roca test file convention to the repo conventions reference:
-```
-../sdlc-01-jira-ticket-ingestion/01-roku-repo-conventions.md
-  → tests/: source/__tests__/[ComponentName].test.brs
-```
-
-This only needs to happen once. Skip on subsequent tickets.
+Follow `sdlc-08-checkpoint-gate` for approvals, change requests, and ambiguity.
 
 ---
 
@@ -342,17 +243,18 @@ This only needs to happen once. Skip on subsequent tickets.
 
 | Situation | Action |
 |-----------|--------|
-| roca not installed | Present setup steps to human; wait for confirmation before proceeding |
-| Test fails due to roca mock limitation | Document limitation in report; propose an alternative assertion or mark as manual QA |
-| bslint not installed / not configured | Skip lint step; note in report as "lint not configured — recommend setup" |
-| Package build tool not found | Attempt manual zip; if that also fails, note in report and flag for human |
-| A test written in Phase 6 reveals a bug introduced in Phase 3 or 4 | Fix the source code, commit the fix with `[TICKET-ID] Fix [description] found during test validation`, then re-run the full suite |
-| AC has no testable unit (e.g. pure visual behaviour) | Mark it as Manual QA in the report; do not write a stub test that always passes |
+| Profile has no section 5/6 or says `unknown` | Ask the human how this repo builds and tests; offer to update the profile with the answer |
+| Profile says there's a test framework but the command isn't found (e.g. `node_modules` missing) | Report it and ask the human to install dependencies (`npm ci`). Don't install packages yourself. |
+| A test fails because of a framework limitation (can't mock a platform object) | Note the limitation, move that case to Manual QA, and explain why in the report |
+| Build command not found or the script moved | The profile is stale. Report it, propose the corrected `build.*` rows, and ask before running anything else. |
+| Build would install to a device and the human declines | Skip the build only if they say so. Record "build not run — declined" as 🟡 and say Phase 7 will flag it in the PR. |
+| Validation reveals a bug from Phase 3 or 4 | Fix the source, commit it as `fix(<TICKET-ID>): <what> found during validation`, and re-run everything |
+| An AC has no unit-testable logic | Mark it Manual QA in the report; don't write a placeholder test |
 
 ---
 
 ## Reference files
 
-- `references/roca-setup.md` — Expected roca config files and installation guide (read during Step 1)
-- `references/roca-patterns.md` — Test structure, assertion API, mocking, Task node testing (read during Step 2)
-- `references/validation-report-template.md` — Canonical report output template (read during Step 4)
+- `~/.claude/skills/roku-shared/repo-profile.md` — Loading the profile, nearest-neighbour rule (read during Step 0)
+- `references/test-frameworks.md` — Known Roku test frameworks and how this phase uses each (read during Step 2)
+- `references/validation-report-template.md` — Report template (read during Step 4)

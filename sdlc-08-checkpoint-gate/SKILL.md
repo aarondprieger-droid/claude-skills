@@ -24,15 +24,32 @@ ambiguity, and how to iterate cleanly before re-presenting.
 **Used by:** All seven phase skills at their respective Checkpoint N steps.
 **Not triggered directly** — referenced by phase skills as a protocol.
 
-This file also defines the two conventions every phase shares — where the
-ticket's artifacts live and which branch the code lives on. Each phase hands
-its output to the next through these, so they are defined once here rather
-than per phase. If a phase skill shows a different path or branch rule, this
-section wins.
+This file also defines the conventions every phase shares: which repo profile
+applies, where the ticket's artifacts live, and which branch the code lives
+on. Each phase hands its output to the next through these, so they are
+defined once here rather than per phase. If a phase skill shows a different
+path or branch rule, this section wins.
 
 ---
 
 ## Shared pipeline conventions
+
+### The repo profile — read first, every phase
+
+The pipeline runs in several Roku repos (e.g. `cbs-roku`, `video-roku`) whose
+layout, naming, build, tests and git workflow differ. Those facts live in the
+repo's own profile, not in these skills:
+
+```
+<repo-root>/.claude/roku-repo-profile.md
+```
+
+Before anything else in a phase, load it as described in
+`~/.claude/skills/roku-shared/repo-profile.md`. If the repo has no profile,
+that file explains how to draft one (discovery script plus human
+confirmation). Phase skills refer to profile entries as "profile → `key`".
+Wherever a phase skill's examples disagree with the profile, follow the
+profile. The examples only show the shape of an answer.
 
 ### The effort folder — `{EFFORT-DIR}`
 
@@ -42,17 +59,28 @@ Every artifact for a ticket (`ticket.md`, `spec.md`, `plan.md`,
 all phase skills as `{EFFORT-DIR}`:
 
 ```
-.vscode/efforts/[epic-<EPIC#>-<slug>/]<type>-<TICKET#>-<Short_Name>/
+.agent/efforts/<type>-<TICKET-KEY>/                      (standalone ticket)
+.agent/efforts/epic-<EPIC-KEY>/<type>-<TICKET-KEY>/      (ticket under an epic)
 ```
 
-Example: `.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_stream/`
+The effort root is always `.agent/efforts/` (relative to the repo root) in
+every repo, regardless of what the repo profile says. Folder names are the
+lowercase Jira issue type plus the full Jira key. No short names, no bare
+numbers.
+
+Examples:
+- `.agent/efforts/story-CBSENTAPPS-1234/ticket.md` (also `spec.md`, `plan.md`, …)
+- `.agent/efforts/epic-CBSENTAPPS-5678/story-CBSENTAPPS-7890/ticket.md`
+- `.agent/efforts/bug-CBSENTAPPS-4321/review-report.md`
 
 **Resolving it (every phase, before loading anything):**
 
-1. Take the ticket number from the key (`CBSENTAPPS-1627` → `1627`).
-2. Glob `.vscode/efforts/**/` for directories whose name contains that number
-   as a whole token — delimited by `-` or `_` (so `1627` does not match
-   `16270`). Ignore `epic-*` folders unless the ticket itself is the epic.
+1. Take the full ticket key (`CBSENTAPPS-1627`).
+2. Glob `.agent/efforts/` (recursively, so nested epic folders are found) for
+   directories whose name is `<type>-<KEY>`, matching the key as a whole token
+   (so `CBSENTAPPS-162` does not match `CBSENTAPPS-1627`). Also check any
+   `profile → effort.legacy_roots` read-only for older work.
+   Ignore `epic-*` folders unless the ticket itself is the epic.
 3. **Exactly one match** → that is `{EFFORT-DIR}`. State the resolved path in
    your first message of the phase so the human can catch a wrong match.
 4. **Several matches** → list them and ask which one. Do not pick.
@@ -63,14 +91,15 @@ Example: `.vscode/efforts/epic-1223-ent-pregame/story-1627-6_Transition_to_DAI_s
      not run; ask the human rather than starting a fresh, empty folder that
      would silently lose the spec and plan.
 
-**Naming a new folder (Phase 1 only):** `<type>` is the lowercase Jira issue
-type (`story`, `bug`, `task`, `spike`, `epic`). `<Short_Name>` is 2–6 words
-from the summary in `Title_Case_With_Underscores`, with bracket prefixes such
-as `[CBS CTV] [Roku]` removed. If the parent epic already has a folder
-(`.vscode/efforts/epic-<EPIC#>*`), nest the new folder inside it.
+**Naming a new folder (Phase 1 only):** create it under `.agent/efforts/`
+(never a legacy root) as `<type>-<TICKET-KEY>`. `<type>` is the lowercase Jira
+issue type (`story`, `bug`, `task`, `spike`, `epic`). If the ticket has a
+parent epic, nest the folder inside `epic-<EPIC-KEY>/` (creating that epic
+folder if needed); otherwise place it directly under `.agent/efforts/`.
 
-`.vscode/` is gitignored, so effort-folder files are never committed. They are
-the working record; the PR description is what reviewers see.
+The effort root is gitignored in every known repo, so effort-folder files are
+never committed. They are the working record; the PR description is what
+reviewers see.
 
 ### The feature branch
 
@@ -79,10 +108,10 @@ carried through to Phase 7.
 
 | Item | Convention |
 |------|-----------|
-| Branch name | `feature/<TICKET-ID>-<short-slug>` (or `fix/…` for bugs), lowercase kebab-case slug of 2–5 words |
-| Base branch | `develop`, unless the plan names a different one |
+| Branch name | `profile → git.branch_pattern` (e.g. `fix/CBSENTAPPS-1776/ghost_acct_var`) |
+| Base branch | `profile → git.pr_base`. This is not necessarily the GitHub default branch: video-roku targets `staging` while its GitHub default is still `develop`. |
 | Recorded in | `plan.md` → **Branch** section (written by Phase 2, confirmed by Phase 3) |
-| Commit message | `[<TICKET-ID>] <Verb> <what>` — imperative, ≤72 chars |
+| Commit message | `profile → git.commit_style` (both known repos use Conventional Commits, e.g. `fix(CBSENTAPPS-1813): transition DAI event to Syncbak`). Imperative, ≤72 chars. |
 
 Who commits what:
 
@@ -90,7 +119,7 @@ Who commits what:
 |-------|---------|
 | 3 | The planned code changes, before presenting Checkpoint 3 |
 | 4 | Review fixes, one commit per finding or logical group |
-| 6 | roca test files and any source fixes found by testing |
+| 6 | Automated test files (if the repo has a test framework) and any source fixes found while validating |
 | 7 | Nothing new — it pushes the branch and opens the PR |
 
 Phases 1, 2 and 5 write only effort-folder documents and never commit.
@@ -200,16 +229,16 @@ Make only the changes the human requested. Do not:
 - Change the scope of the artifact beyond what was asked
 
 For Phases 3, 4 and 6 (code or test changes on the feature branch): create a
-new commit with message:
+new commit in `profile → git.commit_style`, e.g.:
 ```
-[TICKET-ID] Address review feedback — [description of change]
+fix(CBSENTAPPS-1627): address review feedback — [description of change]
 ```
 In Phase 4, also update the finding's status in `review-report.md`. In Phase
-6, also re-run the suite and update `validation-report.md`.
+6, also re-run the validation and update `validation-report.md`.
 
 For Phases 1, 2, 5, 7 and the Phase 6 report (effort-folder documents): update
-the artifact file in `{EFFORT-DIR}` in place. No commit, because
-`.vscode/efforts/` is gitignored.
+the artifact file in `{EFFORT-DIR}` in place. No commit, because the effort
+root is gitignored.
 
 ### 3c. When clarification is genuinely needed
 
@@ -315,7 +344,7 @@ says. These cannot be overridden by an approval phrase:
 | 4 | Open Critical review finding (or a Missing AC) | Merging code known not to meet the ticket, or known to crash, defeats the review |
 | 4 | Required review finding neither fixed nor explicitly deferred | Silence is not a deferral — the human must state a reason |
 | 5 | Manual test cases omit an AC (no case and no "not manually verifiable" note) | Un-covered ACs would ship with no verification at all |
-| 6 | roca test failures > 0 | Tests exist to gate quality — approving failures defeats the purpose |
+| 6 | Automated test failures > 0 (repos with `profile → test.framework` set) | Tests exist to gate quality — approving failures defeats the purpose. A repo with no test framework isn't blocked; its report says so. |
 | 6 | Package build failed | A channel that won't build cannot be reviewed or deployed |
 | 7 | Branch not pushed to remote | A PR cannot be created against a local-only branch |
 

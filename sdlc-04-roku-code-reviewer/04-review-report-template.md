@@ -103,7 +103,7 @@ description by `sdlc-07-github-pr-stager`.
 
 Pre-existing issues noticed in surrounding code, outside this ticket's scope:
 
-- [e.g. `components/screens/HomeScreen.brs` already exceeds 1000 lines — consider splitting in a future ticket]
+- [e.g. `[path/to/large/file].brs` already exceeds 1000 lines — consider splitting in a future ticket]
 
 ---
 

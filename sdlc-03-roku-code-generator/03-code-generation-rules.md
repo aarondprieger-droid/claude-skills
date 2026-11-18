@@ -1,8 +1,16 @@
 # Code Generation Rules
 
 Rules that apply to every BrightScript (`.brs`) and SceneGraph (`.xml`) file
-written by `sdlc-03-roku-code-generator`. These are defaults — always defer to the
-conventions recorded in the approved `plan.md` if they differ.
+written by `sdlc-03-roku-code-generator`.
+
+There are two kinds of rule here:
+- **Platform rules** (render thread, `invalid` guards, typed fields, observer
+  cleanup, resolvable script URIs) apply in every repo. Follow them even if
+  nearby code doesn't.
+- **House style** (file layout, header comments, section dividers, naming,
+  logger, include list) belongs to the repo. Follow the conventions in the
+  approved `plan.md`: the model file and the repo profile. The layout shown
+  below is a fallback for when neither says anything.
 
 ---
 
@@ -28,14 +36,12 @@ conventions recorded in the approved `plan.md` if they differ.
 
 ### File structure
 
-Every `.brs` logic file follows this top-to-bottom order:
+Order a `.brs` file the way its model file does. Copy the model's header
+comment (or its absence) and section style rather than adding a new one.
+Fallback order when there's no model:
 
 ```brightscript
-' ============================================================
-' [ComponentName]Logic.brs
-' [One-sentence description of what this component does]
-' Ticket: [TICKET-ID]
-' ============================================================
+' [ComponentName].brs — [one-sentence description of what this component does]
 
 ' --- Initialization ------------------------------------------
 
@@ -177,11 +183,16 @@ not reads from).
 ### Script tag
 
 ```xml
-<script type="text/brightscript" uri="pkg:/source/[ComponentName]Logic.brs"/>
+<script type="text/brightscript" uri="pkg:/components/[role-folder]/[ComponentName].brs"/>
 ```
 
-Always include `type="text/brightscript"`. Always use `pkg:/source/` prefix.
-The logic file lives flat in `source/` — no subfolder in the URI.
+Always include `type="text/brightscript"`, and always use an absolute
+`pkg:/` URI that matches the file's real path on disk. In both known repos
+that means the component's own `.brs` beside its `.xml`, plus the shared
+helpers the model file includes (`profile → layout.shared_code`, e.g.
+`pkg:/components/shared/utils.brs` in cbs-roku,
+`pkg:/components/utils/GenericUtils.brs` in video-roku). Include a shared
+helper only if the component calls it.
 
 ### Children — static layout
 

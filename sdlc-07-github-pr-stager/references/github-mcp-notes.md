@@ -13,10 +13,10 @@ The GitHub MCP `create_pull_request` tool accepts:
 {
   "owner":     "cbs-sports",
   "repo":      "video-roku",
-  "title":     "[TICKET-ID] Ticket summary",
+  "title":     "fix(CBSENTAPPS-1234): short imperative summary",
   "body":      "Full PR description markdown",
-  "head":      "feature/APP-123-short-slug",
-  "base":      "develop",
+  "head":      "fix/CBSENTAPPS-1234/short_slug",
+  "base":      "<profile → git.pr_base>",
   "draft":     true,
   "reviewers": ["github-handle-1", "github-handle-2"]
 }
@@ -81,7 +81,7 @@ MCP connector in Claude settings. Do not attempt workarounds.
 **Cause:** The GitHub MCP server is unreachable (network, outage).
 **Fix:** Report the failure. Provide the human with everything they need to
 open the PR manually:
-- Branch name and base (`develop`)
+- Branch name and base (`profile → git.pr_base`)
 - Full PR title
 - Full PR description (paste from the staging summary)
 - Reviewer list
@@ -103,7 +103,7 @@ To verify the PR was created correctly after Step 5:
 }
 ```
 
-Confirm: `state = "open"`, `draft = true`, `base.ref = "develop"`,
+Confirm: `state = "open"`, `draft = true`, `base.ref` = the profile's `git.pr_base`,
 `head.ref = "[BRANCH]"`.
 
 ---

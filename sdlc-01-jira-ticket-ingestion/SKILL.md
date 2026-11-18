@@ -21,18 +21,24 @@ phases (planning, code generation, testing, PR staging).
 
 **Pipeline position:** Phase 1 of 7 → receives `ticket.md` from optional Phase 0 (if present) → output feeds `sdlc-02-roku-implementation-planner`
 
-**Effort folder and branch rules:** see `sdlc-08-checkpoint-gate` → "Shared
-pipeline conventions". `{EFFORT-DIR}` below means the folder resolved by
-those rules.
+**Repo profile, effort folder and branch rules:** see `sdlc-08-checkpoint-gate`
+→ "Shared pipeline conventions". `{EFFORT-DIR}` below means the folder
+resolved by those rules, and "profile → `key`" means an entry in the repo's
+`.claude/roku-repo-profile.md`.
 
 ---
 
-## Step 0 — Resolve the effort folder and input mode
+## Step 0 — Load the repo profile, resolve the effort folder and input mode
+
+Load the repo profile first (`~/.claude/skills/roku-shared/repo-profile.md`
+→ "Loading the profile"). If the repo has none, draft and confirm one now.
+File mapping in Step 3 can't be done reliably without it.
 
 Get the ticket key from the user's message (a bare number like `1759` means
-`CBSENTAPPS-1759`). Then resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`.
+`<profile → jira.project_key>-1759`). Then resolve `{EFFORT-DIR}` per `sdlc-08-checkpoint-gate`.
 If no folder exists yet, you will create one in Step 4 — note the name you
-plan to use, but don't create it until then.
+plan to use (`.agent/efforts/<type>-<KEY>/`, nested under
+`epic-<EPIC-KEY>/` if the ticket has a parent epic), but don't create it until then.
 
 Then identify how the ticket content is provided, in this priority order:
 
@@ -137,26 +143,38 @@ Q1: [Question text]
 
 With VS Code / full repo access, scan the codebase to identify affected files.
 
-### 3a. Understand the repo layout first
-Read the top-level directory structure. Locate:
-- `components/` — SceneGraph `.xml` component files
-- `source/` — BrightScript `.brs` logic files
-- `images/`, `fonts/`, `locale/` — static assets
-- Any test directory (`tests/`, `__tests__/`, `spec/`)
-- `manifest` — channel metadata
+### 3a. Orient using the repo profile
+The profile tells you where things live in this repo, so you don't have to
+guess from a generic Roku layout:
+- `layout.roles`: which folder holds screens, widgets, tasks, models and
+  services, and their base classes
+- `layout.logic_placement`: in both known repos, a component's `.brs` sits
+  beside its `.xml`, so an impacted component usually means two files
+- `layout.shared_code`: helpers included via `<script>`. A change here
+  ripples to every includer.
+- `protected.vendored` / `protected.high_risk`: see 3d
 
-For reference on standard Roku repo conventions, see:
-`01-roku-repo-conventions.md`
+Use the profile as a map, not as proof. Confirm each impacted path exists on
+disk before listing it.
 
 ### 3b. Identify directly impacted files
-Search by component name, screen name, and any specific identifiers mentioned
-in the ticket. For each file, record WHY it is impacted:
+Search by component name, screen name, API path, field name, and any other
+identifiers mentioned in the ticket. For each file, record WHY it is impacted.
+For a new file, name the existing file it will mirror (see the nearest-neighbour
+rule in `roku-shared/repo-profile.md`). The planner will confirm the choice.
 
 ```
-components/PlayerCard.xml    — New component to create
-source/PlayerCardLogic.brs   — New logic file to create
-components/HomeScreen.xml    — Edit: add PlayerCard as child node
-source/HomeScreenLogic.brs   — Edit: wire observer for PlayerCard field
+# cbs-roku example
+components/views/widgets/grids/tiles/pregameTile.xml — Create (mirrors brandTile.xml)
+components/views/widgets/grids/tiles/pregameTile.brs — Create
+components/views/screens/browseScreen.brs            — Edit: observe the tile's selection field
+components/tasks/content/loadCarouselPageTask.brs    — Edit: map the new API field
+
+# video-roku example
+components/controls/EventBadge.xml       — Create (mirrors BannerMsg.xml)
+components/controls/EventBadge.brs       — Create
+components/pages/ByTagPage.brs           — Edit: add the badge to the row item
+components/services/BookmarkService.brs  — Edit: parse the new field
 ```
 
 ### 3c. Identify potentially impacted files (second-order)
@@ -164,7 +182,11 @@ Files that consume or depend on the directly impacted files. Flag these as
 `[may need updating — verify during planning]`.
 
 ### 3d. Declare the no-touch list
-Explicitly list files that must NOT be modified by this ticket.
+Explicitly list files that must NOT be modified by this ticket. Always include
+any `profile → protected.vendored` paths near the change. If a direct
+impact falls on a `protected.high_risk` path, keep it in the direct list but
+flag it, and add an open question if the ticket doesn't make that edit
+clearly necessary.
 
 ---
 
@@ -220,11 +242,13 @@ To request changes, describe what to fix and I'll update the spec.
 | Ticket not found in Jira | Ask user to confirm ID or paste content |
 | Description is very short (<3 sentences) | Flag all requirements as `[agent-derived — confirm]`; increase open questions scrutiny |
 | No acceptance criteria anywhere | Derive from requirements; mark ALL as `[agent-derived — confirm]` |
-| Codebase has unusual structure | Note deviation from standard layout; ask human to confirm component/source paths before file mapping |
+| No repo profile | Draft one with `roku-shared/repo-discovery.md` and get it confirmed before file mapping |
+| Codebase disagrees with the profile (a path or role folder that doesn't exist) | Tell the human what differs, propose the profile correction, and map files using what is actually on disk |
 
 ---
 
 ## Reference files
 
-- `01-spec-template.md` — Canonical `spec.md` output template (read before Step 5)
-- `01-roku-repo-conventions.md` — Standard Roku channel repo layout reference (read during Step 4)
+- `01-spec-template.md` — Canonical `spec.md` output template (read during Step 4)
+- `~/.claude/skills/roku-shared/repo-profile.md` — How to load and apply the repo profile; nearest-neighbour rule (read during Step 0)
+- `~/.claude/skills/roku-shared/repo-discovery.md` — Drafting a profile for a repo that has none (only if needed)

@@ -1,7 +1,10 @@
 # PR Description Template
 
-Canonical format for all PRs produced by `sdlc-07-github-pr-stager`.
-Fill every section. Remove placeholder text before opening the PR.
+Fallback format for PRs produced by `sdlc-07-github-pr-stager` in repos with
+no PR template of their own (`profile → github.pr_template: none`, e.g.
+video-roku). If the repo has a template (e.g. cbs-roku), use that instead,
+as described in the skill's Step 2. Fill every section. Remove placeholder
+text before opening the PR.
 
 ---
 
@@ -21,13 +24,14 @@ Fill every section. Remove placeholder text before opening the PR.
 
 ### Test plan
 
-**Automated (roca):**
-<!-- One line per test case. Format: TEST-N (covers AC-N): [description] -->
+**Automated:**
+<!-- One line per unit test: TEST-N (covers AC-N): [description], then the build result. -->
+<!-- No test framework in the repo? Write: "No automated test framework in this repo; channel build verified." -->
 - TEST-1 (covers AC-1): [description]
 - TEST-2 (covers AC-2): [description]
 
 **Manual QA (on-device):**
-<!-- Items that cannot be tested in roca. Reviewer verifies after merging. -->
+<!-- Items unit tests can't cover (or every AC, in a repo with no test framework). Reviewer verifies on device. -->
 <!-- Includes runtime-only ACs from review-report.md. -->
 <!-- If none: "None." -->
 - [Verification step and how to check it]
@@ -58,10 +62,13 @@ Resolves [TICKET-ID]: [full Jira ticket URL]
 
 ## Title format
 
+Per `profile → git.commit_style` (Conventional Commits in both known repos):
+
 ```
-[TICKET-ID] [Ticket summary — verbatim from Jira]
+<type>(<TICKET-ID>): <imperative summary>
 ```
 
+e.g. `fix(CBSENTAPPS-1813): transition DAI event to Syncbak when it ends`.
 Keep under 72 characters. GitHub truncates long titles in the PR list view.
 
 If the ticket summary is very long, truncate naturally at a word boundary and
@@ -81,8 +88,8 @@ APP-789 Refactor FetchContentTask error handling
 
 ✅ Good — specific, locates the change, explains the purpose:
 ```
-- Adds `components/cells/ContentCell.xml` — new grid cell component with
-  title, thumbnail, and duration interface fields
+- Adds `components/views/widgets/grids/tiles/pregameTile.xml` + `.brs` — new
+  carousel tile with title, countdown, and pre-game label fields
 ```
 
 ❌ Too vague — reviewer can't locate the change or understand the scope:
