@@ -8,7 +8,10 @@ description: >
   writes them to manual-test-cases.md for the human to run on a Roku. Use this
   skill whenever the user approves a Phase 4 code review and says anything like
   "write manual test cases", "generate manual tests", "start Phase 5", "QA
-  plan", "proceed to manual testing", or "LGTM" after a code review. Always
+  plan", "proceed to manual testing", or approves Checkpoint 4 (code review) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 4; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always
   runs after sdlc-04-roku-code-reviewer and before sdlc-06-roku-test-validator. Never proceed
   to Phase 6 without explicit human approval of the test cases.
 ---

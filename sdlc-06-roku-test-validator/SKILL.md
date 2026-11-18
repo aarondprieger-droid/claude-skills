@@ -11,7 +11,10 @@ description: >
   validation-report.md the human must approve before PR staging begins. Use
   this skill whenever the user approves the Phase 5 manual test cases and says
   anything like "proceed to testing", "start Phase 6", "run the tests",
-  "validate the code", "build it", or "LGTM" after manual test cases. Always
+  "validate the code", "build it", or approves Checkpoint 5 (manual test cases) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 5; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always
   runs after sdlc-05-roku-manual-tests and before sdlc-07-github-pr-stager.
   Test and build failures block approval; a repo with no test framework or
   linter is reported, not blocked. Never proceed to Phase 7 without explicit

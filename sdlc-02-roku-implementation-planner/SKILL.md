@@ -8,7 +8,10 @@ description: >
   BrightScript module breakdown, Task node design, test surface definition,
   and a PR description skeleton. Use this skill whenever the user approves
   a Phase 1 spec and says anything like "proceed to planning", "start Phase 2",
-  "create the plan", or "LGTM" after a spec review. Always runs after
+  "create the plan", or approves Checkpoint 1 (spec review) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 1; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always runs after
   sdlc-01-jira-ticket-ingestion and before sdlc-03-roku-code-generator. Never generate or
   modify code — this phase is planning only.
 ---

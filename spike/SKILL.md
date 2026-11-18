@@ -1,6 +1,6 @@
 ---
 name: spike
-description: Complete a spike / investigation ticket for a Roku channel repo (e.g. cbs-roku, video-roku). Understands the requirement definition (Jira key, pasted text, or ticket.md), evaluates the codebase to determine the effort needed, breaks the work into implementation tickets sized 1-3 story points each, and documents gaps and blockers in the current codebase. Use when asked to "do the spike for CBSENTAPPS-1234", "estimate this ticket", "size this epic", "break this down into tickets", "what would it take to build X", or "investigate feasibility of X".
+description: Complete a spike / investigation ticket for a Roku channel repo (e.g. cbs-roku, video-roku). Understands the requirement definition (Jira key, pasted text, or ticket.md), evaluates the codebase to determine the effort needed, breaks the work into implementation tickets sized 1-3 story points each, and documents gaps and blockers in the current codebase. Use when asked to "do the spike for CBSENTAPPS-1234", "estimate this ticket", "size this epic", "break this down into tickets", "what would it take to build X", or "investigate feasibility of X". Produces a report and proposed tickets only — not for implementing a ticket (use sdlc-01-jira-ticket-ingestion) or just saving a ticket as markdown (use jira-ticket-to-markdown).
 ---
 
 # Spike: requirement → codebase evaluation → sized ticket breakdown

@@ -86,12 +86,13 @@ Examples:
 4. **Several matches** → list them and ask which one. Do not pick.
 5. **No match:**
    - Phase 1 creates it (see naming below).
-   - Phase 0 does not create it — it asks the human for the folder.
+   - Phase 0 (`jira-ticket-to-markdown`) may create it, using exactly the
+     naming rule below.
    - Phases 2–7 never create it. A missing folder means an earlier phase did
      not run; ask the human rather than starting a fresh, empty folder that
      would silently lose the spec and plan.
 
-**Naming a new folder (Phase 1 only):** create it under `.agent/efforts/`
+**Naming a new folder (Phases 0 and 1 only):** create it under `.agent/efforts/`
 (never a legacy root) as `<type>-<TICKET-KEY>`. `<type>` is the lowercase Jira
 issue type (`story`, `bug`, `task`, `spike`, `epic`). If the ticket has a
 parent epic, nest the folder inside `epic-<EPIC-KEY>/` (creating that epic
@@ -142,6 +143,31 @@ Human response
 
 The agent never advances to the next phase on an ambiguous response.
 When in doubt, treat the response as a change request.
+
+### Routing an approval to the next phase
+
+An approval such as "LGTM" carries no phase information, and six phase
+skills list it as a trigger. Route it by **the most recent checkpoint
+presented in the conversation**, not by the wording:
+
+| Most recent checkpoint presented | On approval, invoke |
+|----------------------------------|---------------------|
+| Checkpoint 1 — Spec review | `sdlc-02-roku-implementation-planner` |
+| Checkpoint 2 — Plan review | `sdlc-03-roku-code-generator` |
+| Checkpoint 3 — Diff review | `sdlc-04-roku-code-reviewer` |
+| Checkpoint 4 — Code review | `sdlc-05-roku-manual-tests` |
+| Checkpoint 5 — Manual test cases | `sdlc-06-roku-test-validator` |
+| Checkpoint 6 — Validation report | `sdlc-07-github-pr-stager` |
+| Checkpoint 7 — PR staged | Nothing — the pipeline is finished |
+
+If an approval arrives and no checkpoint has been presented in this
+conversation (for example, a resumed session), do not guess from the
+artifacts on disk. Ask which phase the human is approving, or check
+`{EFFORT-DIR}/pipeline.log` for the last approved checkpoint and confirm
+the next phase with the human before starting it.
+
+An "LGTM" that isn't answering a checkpoint (for example, a reply to an
+ordinary question) is not a pipeline approval and does not start a phase.
 
 ---
 

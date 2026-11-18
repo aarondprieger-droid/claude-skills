@@ -1,16 +1,18 @@
 ---
 name: sdlc-01-jira-ticket-ingestion
 description: >
-  Phase 1 of the Roku ticket-to-PR SDLC. Ingests a Jira ticket — either by
-  fetching it from Jira by ID (e.g. "APP-123") or by parsing pasted ticket text —
-  and produces a structured spec.md that the human must approve before any
-  planning or code generation begins. Use this skill whenever a user provides a
-  Jira ticket ID, pastes ticket content, or says anything like "start on this
-  ticket", "pick up APP-123", "kick off the workflow for this ticket", or
-  "ingest this Jira issue". If a ticket.md already exists in the effort folder
-  (from the optional Phase 0, sdlc-00-jira-ticket-creation), it is read as the
-  primary source. Phase 1 must complete before Phases 2–7 — every later phase
-  depends on the approved spec.md.
+  Phase 1 and entry point of the Roku ticket-to-PR SDLC. Use when the user
+  wants to start implementing a Jira ticket through the SDLC pipeline — e.g.
+  "start on CBSENTAPPS-1759", "pick up 1759", "implement this ticket", "kick
+  off the SDLC / workflow for this ticket", "start Phase 1", or "write the
+  spec for this story". Reads the ticket (an existing ticket.md in the effort
+  folder first, else pasted text, else a Jira fetch by key) and produces a
+  structured spec.md that the human must approve before any planning or code
+  generation begins. Phase 1 must complete before Phases 2–7 — every later
+  phase depends on the approved spec.md. A ticket key or pasted ticket on its
+  own is not enough to trigger this skill: to just save a ticket as markdown
+  use jira-ticket-to-markdown (Phase 0); to estimate, size, or break down work
+  use spike.
 ---
 
 # Skill: sdlc-01-jira-ticket-ingestion
@@ -19,7 +21,7 @@ Phase 1 of the Roku Ticket-to-PR SDLC. Transforms a raw Jira ticket into a
 reviewed, human-approved `spec.md` that becomes the contract for all downstream
 phases (planning, code generation, testing, PR staging).
 
-**Pipeline position:** Phase 1 of 7 → receives `ticket.md` from optional Phase 0 (if present) → output feeds `sdlc-02-roku-implementation-planner`
+**Pipeline position:** Phase 1 of 7 → receives `ticket.md` from optional Phase 0 (`jira-ticket-to-markdown`, if present) → output feeds `sdlc-02-roku-implementation-planner`
 
 **Repo profile, effort folder and branch rules:** see `sdlc-08-checkpoint-gate`
 → "Shared pipeline conventions". `{EFFORT-DIR}` below means the folder
@@ -44,7 +46,7 @@ Then identify how the ticket content is provided, in this priority order:
 
 | Signal | Mode |
 |--------|------|
-| `{EFFORT-DIR}/ticket.md` exists (Phase 0 output, or hand-written) | **File mode** — read `ticket.md` as the primary source; use Jira MCP only to fill fields it omits (Phase 0 deliberately leaves out volatile metadata such as status, assignee, story points) |
+| `{EFFORT-DIR}/ticket.md` exists (Phase 0 output from `jira-ticket-to-markdown`, or hand-written) | **File mode** — read `ticket.md` as the primary source; use Jira MCP only to fill fields it omits. Its metadata table (status, assignee, story points) is a snapshot from when it was written — re-fetch those fields if the spec depends on them |
 | User pastes raw text containing a title, description, or ticket body | **Parse mode** — extract from pasted content |
 | User provides a ticket key and neither of the above exists | **Fetch mode** — retrieve from Jira via MCP |
 | Pasted text **and** `ticket.md` both present | Use the pasted text as primary, but tell the human the two differ (if they do) — the `ticket.md` may contain hand edits they intended |

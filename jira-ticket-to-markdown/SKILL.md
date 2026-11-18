@@ -1,11 +1,30 @@
 ---
 name: jira-ticket-to-markdown
-description: Fetch a Jira ticket from its URL (or key, e.g. CBSENTAPPS-1556) and write it to the repo's effort folder (always .agent/efforts/<type>-<KEY>/, nested under epic-<EPIC-KEY>/ when applicable) as a ticket.md that follows ticket-template.md (in this skill's folder). Use when asked to pull, import, save, or create a markdown file for a Jira ticket.
+description: >
+  Fetch a Jira ticket from its URL (or key, e.g. CBSENTAPPS-1556) and write a
+  faithful copy of it to the repo's effort folder (always
+  .agent/efforts/<type>-<KEY>/, nested under epic-<EPIC-KEY>/ when applicable)
+  as a ticket.md that follows ticket-template.md (in this skill's folder).
+  Also serves as the optional Phase 0 of the Roku ticket-to-PR SDLC — Phase 1
+  (sdlc-01-jira-ticket-ingestion) reads the ticket.md it writes. Use when asked
+  to pull, import, save, mirror, or "create a ticket.md / markdown file" for a
+  Jira ticket or epic, e.g. "pull down CBSENTAPPS-1759", "make a ticket file
+  for this story", or "save this epic as markdown". This skill only
+  transcribes: do not use it to analyze a ticket, write a spec, or start
+  implementation (that is sdlc-01-jira-ticket-ingestion), or to estimate or
+  break down work (that is spike).
 ---
 
 # Jira ticket → markdown
 
 Given a Jira ticket URL, fetch the ticket and write it to a `ticket.md` that follows the repo's ticket template.
+
+This is a faithful transcription, not an analysis. It doubles as the optional
+**Phase 0** of the Roku SDLC: `sdlc-01-jira-ticket-ingestion` reads the
+`ticket.md` written here as its primary source, and `ticket.md` is reviewed as
+part of Checkpoint 1 — there is no checkpoint for this skill. After writing,
+mention that the user can run Phase 1 next if they intend to implement the
+ticket.
 
 ## Arguments
 - A Jira URL (e.g. `https://paramount.atlassian.net/browse/CBSENTAPPS-1556`, or a board URL with `?selectedIssue=CBSENTAPPS-1556`) or a bare key (`CBSENTAPPS-1556`).
@@ -19,13 +38,13 @@ Given a Jira ticket URL, fetch the ticket and write it to a `ticket.md` that fol
 
 2. **Fetch the ticket** with the Atlassian MCP:
    ```
-   mcp__claude_ai_Atlassian__getJiraIssue
+   mcp__claude_ai_Atlassian_MCP__getJiraIssue
      cloudId: <site>
      issueIdOrKey: <KEY>
      fields: ["*all"]
      responseContentFormat: "markdown"
    ```
-   - Also call `getJiraIssueRemoteIssueLinks` to get Confluence/doc links.
+   - Also get the remote issue links (Confluence/doc links). This is not a primary tool: call `discover` with a goal like "get remote issue links for a Jira issue", then run the returned operation with `executeRead`. If nothing suitable comes back, skip remote links and say so in the report.
    - For an epic, get its children with `searchJiraIssuesUsingJql` using `parent = <KEY> ORDER BY rank`. Fetch key, summary, issuetype, status, assignee and story points.
    - If the Atlassian tools are unavailable or unauthorized, tell the user the claude.ai Atlassian connector needs to be authorized, and stop. Do not write a file from memory.
 

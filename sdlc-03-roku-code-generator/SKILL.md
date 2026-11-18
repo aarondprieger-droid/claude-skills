@@ -6,7 +6,10 @@ description: >
   BrightScript (.brs) and SceneGraph (.xml) files, producing a validation-ready codebase.
   Use this skill whenever the user approves a Phase 2 plan and says anything
   like "proceed to code", "start Phase 3", "generate the code", "implement
-  the plan", or "LGTM" after a plan review. Always runs after
+  the plan", or approves Checkpoint 2 (plan review) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 2; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always runs after
   sdlc-02-roku-implementation-planner and before sdlc-04-roku-code-reviewer. Never skip
   steps, never deviate from the plan without recording it, never proceed to
   Phase 4 without explicit human approval of the diff.

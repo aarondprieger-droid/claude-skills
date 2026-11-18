@@ -10,8 +10,10 @@ description: >
   CODEOWNERS when the repo has one, and commenting on the originating Jira
   ticket with the PR link (no status transition). Use this skill whenever the
   user approves a Phase 6 validation report and says anything like "stage
-  the PR", "open the PR", "start Phase 7", "proceed to PR", or "LGTM"
-  after a validation review. Always runs after sdlc-06-roku-test-validator. This
+  the PR", "open the PR", "start Phase 7", "proceed to PR", or approves Checkpoint 6 (validation report) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 6; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always runs after sdlc-06-roku-test-validator. This
   is the final phase — the pipeline ends here with a human-ready draft PR.
 ---
 

@@ -10,7 +10,10 @@ description: >
   fixes Critical and Required findings, and presents Checkpoint 4. Use this
   skill whenever the user approves a Phase 3 diff and says anything like
   "proceed to review", "start Phase 4", "review the code", "review against
-  the ticket", or "LGTM" after a diff review. Always runs after
+  the ticket", or approves Checkpoint 3 (diff review) with "LGTM" / "approved". A bare
+  approval routes here only when the most recent checkpoint presented in
+  the conversation was Checkpoint 3; otherwise see the routing table in
+  sdlc-08-checkpoint-gate. Always runs after
   sdlc-03-roku-code-generator and before sdlc-05-roku-manual-tests. Unresolved Critical
   findings always block approval. Never proceed to Phase 5 (manual test cases) without explicit
   human approval of the review report.
