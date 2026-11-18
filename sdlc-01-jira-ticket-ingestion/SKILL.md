@@ -61,7 +61,20 @@ If there is no key, no pasted text and no `ticket.md`, ask: "Please share the Ji
 ## Step 1 — Retrieve the full ticket payload
 
 ### Fetch mode (ticket ID provided)
-Use the Atlassian MCP connector to retrieve the issue. Fetch all of these fields:
+Retrieve the issue with the Atlassian MCP:
+
+```
+mcp__claude_ai_Atlassian_MCP__getJiraIssue
+  cloudId: <profile → jira.site, e.g. paramount.atlassian.net>
+  issueIdOrKey: <KEY>
+  view: "evidence"
+  responseContentFormat: "markdown"
+```
+
+The hostname works as `cloudId`; you don't need `getAccessibleAtlassianResources`.
+`view: "evidence"` returns the issue links and maps custom fields (acceptance
+criteria, story points, sprint) to readable names. Don't list standard fields
+in `fields`: that parameter takes custom-field IDs. From the response, take:
 
 ```
 summary, description, issuetype.name, priority.name, status.name,

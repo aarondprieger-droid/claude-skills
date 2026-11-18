@@ -41,9 +41,10 @@ ticket.
    mcp__claude_ai_Atlassian_MCP__getJiraIssue
      cloudId: <site>
      issueIdOrKey: <KEY>
-     fields: ["*all"]
+     view: "full"
      responseContentFormat: "markdown"
    ```
+   `view: "full"` returns every field, including issue links and custom fields (acceptance criteria, story points) mapped to readable names. Don't pass `fields: ["*all"]`; the tool marks that as the expensive route.
    - Also get the remote issue links (Confluence/doc links). This is not a primary tool: call `discover` with a goal like "get remote issue links for a Jira issue", then run the returned operation with `executeRead`. If nothing suitable comes back, skip remote links and say so in the report.
    - For an epic, get its children with `searchJiraIssuesUsingJql` using `parent = <KEY> ORDER BY rank`. Fetch key, summary, issuetype, status, assignee and story points.
    - If the Atlassian tools are unavailable or unauthorized, tell the user the claude.ai Atlassian connector needs to be authorized, and stop. Do not write a file from memory.

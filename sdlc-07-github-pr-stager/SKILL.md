@@ -228,11 +228,11 @@ assignment is needed before the PR can go live.
 
 ### 3b. Resolve GitHub usernames
 CODEOWNERS entries are already GitHub usernames (`@username`). Strip the `@`
-prefix before passing to the GitHub MCP `reviewers` array.
+prefix before passing them to `gh pr edit --add-reviewer`.
 
-If any CODEOWNERS entry is a team handle (`@org/team-name`) rather than an
-individual username, include it as-is — the GitHub API accepts team slugs in
-the reviewers field for repos where team review is configured.
+If any CODEOWNERS entry is a team handle (`@org/team-name`), pass it as
+`org/team-name` (no `@`). `gh` accepts team slugs for repos where team review
+is configured.
 
 ---
 
@@ -259,38 +259,77 @@ suggest the human create it.
 
 ---
 
-## Step 5 — Open the draft PR via GitHub MCP
+## Step 5 — Open the draft PR with the GitHub CLI
 
-Use the GitHub MCP connector to create the pull request:
+Use `gh` from inside the repo. It infers the owner and repo from the `origin`
+remote. Run these in order.
 
+**5a. Preflight.** Stop on any failure here; nothing has been published yet.
+```bash
+gh auth status                                    # must be logged in to github.com
+gh repo view --json nameWithOwner,defaultBranchRef   # confirms the repo gh resolved
+gh pr list --head [branch-name] --state all --json number,url,state,isDraft
+gh label list --limit 200 --json name             # which Step 4 labels exist
 ```
-title:     [constructed in Step 2]
-body:      [full PR description from Step 2]
-head:      [branch-name]
-base:      [profile → git.pr_base]
-draft:     true
-reviewers: [GitHub usernames from Step 3]
-labels:    [labels from Step 4]
+If `gh pr list` returns a PR, don't create another one. See the "PR already
+exists" row in Error handling.
+
+**5b. Create the draft PR.** Write the Step 2 description to
+`{EFFORT-DIR}/pr-description.md` and pass it with `--body-file`. Don't use
+`--body` with inline text, because shell quoting breaks markdown with
+backticks, `$` or quotes. Keeping the file in the effort folder also leaves a
+copy for the record.
+```bash
+gh pr create --draft \
+  --base  [profile → git.pr_base] \
+  --head  [branch-name] \
+  --title "[title from Step 2]" \
+  --body-file {EFFORT-DIR}/pr-description.md
 ```
+Always pass `--base` explicitly, because `gh` otherwise targets the GitHub
+default branch, which can differ from the profile (video-roku). `gh pr create`
+prints the PR URL; take the number from it.
 
-Confirm the PR was created successfully and capture:
-- PR number (e.g. #47)
-- PR URL (e.g. https://github.com/org/repo/pull/47)
+**5c. Add reviewers and labels in a separate step.** Doing this after creation
+means one unknown handle or missing label can't block the PR from being opened.
+Add only labels that 5a showed exist; list the rest as missing in the summary.
+```bash
+gh pr edit [N] --add-reviewer handle1,handle2,org/team   # Step 3; skip if none
+gh pr edit [N] --add-label feature,needs-device-qa       # Step 4, existing labels only
+```
+If `--add-reviewer` fails, retry one handle at a time to find the bad one. Add
+the rest, and list the failures in the summary.
 
-If the MCP call fails, report the exact error. Do not retry silently.
-Common failure modes and their fixes are in `references/github-mcp-notes.md`.
+**5d. Verify.**
+```bash
+gh pr view [N] --json number,url,isDraft,baseRefName,headRefName,reviewRequests,labels
+```
+Confirm `isDraft: true`, `baseRefName` = the profile's `git.pr_base`, and
+`headRefName` = the branch. Capture the PR number and URL for Steps 6–8.
+
+If any `gh` command fails, report its exact output. Don't retry silently or
+work around auth or permission errors. Failure modes and fixes are in
+`references/gh-cli-notes.md`.
 
 ---
 
 ## Step 6 — Update Jira
 
-With the PR URL confirmed, post one comment on the Jira ticket via the
-Atlassian MCP. No status transition is made — the ticket status is managed
-manually by the team.
+With the PR URL confirmed, post one comment on the Jira ticket. No status
+transition is made — the ticket status is managed manually by the team.
 
 ```
-POST /rest/api/3/issue/[TICKET-ID]/comment
+mcp__claude_ai_Atlassian_MCP__addOrEditJiraIssueComment
+  cloudId:       <profile → jira.site, e.g. paramount.atlassian.net>
+  issueIdOrKey:  [TICKET-ID]
+  contentFormat: "markdown"
+  commentBody:   <the text below>
+```
 
+Omit `commentId`: that adds a new comment instead of overwriting an existing
+one. Comment body:
+
+```
 🔀 Pull request staged for review:
 
 PR #[N]: [PR title]
@@ -303,7 +342,7 @@ Validation: [N unit tests passing | no test framework in this repo] | Build ✅
 Manual QA: [N] items to verify on device after merge (see PR description)
 ```
 
-If the Atlassian MCP call fails, note the failure in the staging summary
+If the call fails (or the Atlassian connector isn't authorized), note the failure in the staging summary
 but do not block — the GitHub PR is already live. Ask the human to post
 the comment manually if needed.
 
@@ -372,7 +411,7 @@ on GitHub and promote it from draft when ready.
 | Validation report is 🔴 BLOCKED | Refuse to proceed. Direct human back to Phase 6. |
 | Review report is missing or 🔴 BLOCKED | Refuse to proceed. Direct human back to Phase 4. |
 | `git push` fails | Report error. Wait for human to resolve. Do not retry. |
-| GitHub MCP unavailable | Report error. Provide the PR creation details (title, body, branch) so the human can open it manually. |
+| `gh` not installed or not authenticated | Stop before creating anything. Tell the human to install `gh` or run `gh auth login`, and give them the PR details (title, `pr-description.md`, branch, base) in case they'd rather open it manually. |
 | CODEOWNERS file missing | Note it. Assign no reviewers automatically. Flag in staging summary that manual reviewer assignment is needed. |
 | Reviewer name cannot be resolved to GitHub username | List the unresolved names. Ask human to supply GitHub usernames before proceeding. |
 | Jira comment fails to post | Note the failure in the staging summary and give the human the comment text to post manually. Don't block — the GitHub PR already exists. |
@@ -384,4 +423,4 @@ on GitHub and promote it from draft when ready.
 ## Reference files
 
 - `references/pr-description-template.md` — Canonical PR description format (read during Step 2)
-- `references/github-mcp-notes.md` — GitHub MCP usage notes and common failure modes (read during Step 5)
+- `references/gh-cli-notes.md` — GitHub CLI commands, flags, and common failure modes (read during Step 5)

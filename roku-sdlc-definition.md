@@ -272,13 +272,13 @@ This SDLC definition will be decomposed into the following skills:
 
 | Skill | Phase(s) | Primary tools |
 |-------|----------|---------------|
-| `sdlc-01-jira-ticket-ingestion` | Phase 1 | Jira MCP, codebase read |
+| `sdlc-01-jira-ticket-ingestion` | Phase 1 | Atlassian MCP (`getJiraIssue`), codebase read |
 | `sdlc-02-roku-implementation-planner` | Phase 2 | Codebase read, BrightScript/SceneGraph knowledge |
 | `sdlc-03-roku-code-generator` | Phase 3 | Codebase read/write, VS Code terminal |
 | `sdlc-04-roku-code-reviewer` | Phase 4 | Codebase read/write, git diff |
 | `sdlc-05-roku-manual-tests` | Phase 5 | Codebase read, `manual-test-cases.md` authoring |
 | `sdlc-06-roku-test-validator` | Phase 6 | Terminal (repo's build, test runner and linter, per profile) |
-| `sdlc-07-github-pr-stager` | Phase 7 | GitHub MCP, Jira MCP |
+| `sdlc-07-github-pr-stager` | Phase 7 | GitHub CLI (`gh`), Atlassian MCP (`addOrEditJiraIssueComment`) |
 | `sdlc-08-checkpoint-gate` | All | Human-in-the-loop approval protocol |
 
 **Test framework decision:** made per repo and recorded in that repo's profile (`test.framework`, `test.phase6_policy`), not in the skills.
