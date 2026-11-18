@@ -13,6 +13,8 @@
 
 This SDLC defines the end-to-end pipeline an AI agent follows to take a Jira ticket from raw description to a staged GitHub pull request for a Roku channel application. The pipeline is divided into **7 sequential phases**, each followed by a **human approval checkpoint**. The agent does not proceed to the next phase until the human explicitly approves the current phase's output.
 
+An optional **Phase 0** (`sdlc-00-jira-ticket-creation`) can run first. It mirrors the Jira ticket into `{EFFORT-DIR}/ticket.md`, which Phase 1 reads as its primary source. Phase 0 has no checkpoint of its own: `ticket.md` is reviewed as part of Checkpoint 1. The shared approval protocol, effort-folder rules and branch rules all phases follow live in `sdlc-08-checkpoint-gate`, which is a protocol, not a phase.
+
 ---
 
 ## Phase 1 — Ticket Ingestion & Analysis

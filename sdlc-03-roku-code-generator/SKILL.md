@@ -113,7 +113,7 @@ apply to every file written.
 After writing the file:
 - Verify it against the plan spec — every field, function, and observer listed
   must be present
-- Run a quick self-review (see Step 3)
+- Run a quick self-review (see Step 2)
 
 ### EDIT operations
 
@@ -139,7 +139,7 @@ Before deleting, confirm:
 
 ---
 
-## Step 3 — Self-review each file
+## Step 2 — Self-review each file
 
 After completing all file operations for a logical unit (e.g. a complete
 component pair: `.xml` + `.brs`), self-review:
@@ -162,7 +162,7 @@ planned lines changed.
 
 ---
 
-## Step 4 — Record all deviations
+## Step 3 — Record all deviations
 
 If at any point the plan cannot be executed exactly as written, record an
 `AGENT NOTE` both in the code (inline comment) and in a deviations log:
@@ -189,7 +189,7 @@ Common deviation triggers:
 
 ---
 
-## Step 4b — Commit the changes
+## Step 4 — Commit the changes
 
 Commit before presenting the checkpoint. Phase 4 reviews the commits on the
 branch, and the human reviews a stable diff rather than a working tree that
@@ -208,7 +208,7 @@ profile's `git.commit_examples` if they differ.
 - Stage files **by path** from the plan — not `git add -A`. That keeps stray
   files (local config, build output) out of the branch.
 - If `git status` shows a changed file that isn't in the plan, don't commit
-  it. Either it's a deviation (record it in Step 4 first) or it doesn't belong
+  it. Either it's a deviation (record it in Step 3 first) or it doesn't belong
   in this change.
 - One commit is fine. Split it into a few only if the plan has clearly
   separate units (for example, a Task node and then the screen that uses it).
@@ -265,5 +265,5 @@ checkpoint summary.
 
 ## Reference files
 
-- `03-code-generation-rules.md` — Full rules for writing BrightScript + SceneGraph files (read during Step 2)
-- `03-common-mistakes.md` — Self-review checklist of common BrightScript errors (read during Step 3)
+- `03-code-generation-rules.md` — Full rules for writing BrightScript + SceneGraph files (read during Step 1)
+- `03-common-mistakes.md` — Self-review checklist of common BrightScript errors (read during Step 2)
