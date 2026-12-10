@@ -84,6 +84,43 @@ the human back to Phase 4.
 
 ---
 
+## Step 0b — Refresh the manual test cases and include them in the PR
+
+The Phase 5 cases were written before review fixes, validation changes, and
+any late edits landed. Re-run `sdlc-05-roku-manual-tests` now so the file that
+ships in the PR matches the final code.
+
+1. **Re-run the skill** against the current branch, with `{EFFORT-DIR}` as
+   resolved in Step 0. Because `manual-test-cases.md` already exists, take the
+   skill's "already exists" path and choose **extend/update, not replace**:
+   - Preserve every ticked result box, `comment:` line, and
+     `(agent run <run-id>)` marker from earlier runs. Never reset results.
+   - Add cases for new or changed behaviour (review fixes, deviations,
+     validation-phase changes) and revise cases whose log lines, strings, or
+     steps no longer match the code.
+   - Do not delete a case unless its behaviour was removed from the code;
+     list any removed case in the summary.
+   - This step does not re-open Checkpoint 5. Phase 5 never changes source
+     code, and neither does this step.
+2. **Report the diff** to the human: cases added / revised / removed, and any
+   AC, fixed finding, or regression risk that is still uncovered.
+3. **Commit the file into the PR.** Copy or write the refreshed file to the
+   path the repo tracks for it and commit it on the feature branch, in the
+   repo's commit style (`profile → git.commit_style`), e.g.
+   `docs(<TICKET-ID>): update manual test cases`.
+   - If `{EFFORT-DIR}` is gitignored or outside the repo, stop and ask the
+     human where the file should live in the PR (and whether `git add -f` is
+     acceptable). Do not guess a path or force-add silently.
+   - Only `manual-test-cases.md` is added; the other effort-folder reports
+     (`spec.md`, `plan.md`, reports) stay uncommitted.
+4. Record the committed path. Step 2 links to it, and Step 1's push picks the
+   commit up.
+
+If the re-run reveals a likely code bug (Phase 5's last error-handling row),
+stop and send the human back to Phase 4. Don't stage the PR over it.
+
+---
+
 ## Step 1 — Confirm the branch is pushed
 
 Before opening a PR, the branch must exist on the remote.
@@ -101,8 +138,9 @@ around push failures.
 
 Confirm:
 - Branch exists on `origin`
-- All commits from Phases 3–6 are included (code + review fixes + test files —
-  the effort-folder reports are not committed)
+- All commits from Phases 3–6 are included (code + review fixes + test files +
+  the refreshed `manual-test-cases.md` from Step 0b — the other effort-folder
+  reports are not committed)
 - Working tree is clean (no uncommitted changes)
 
 If there are uncommitted changes, stop and list them. Ask the human whether to
@@ -175,8 +213,9 @@ Take this from the validation report. What it says depends on the repo's mode:
 
 **Test plan — Manual QA:**
 Copy every manual QA item from the validation report verbatim, and link
-`manual-test-cases.md` (Phase 5) with its priority-order list and unchecked
-sign-off items. These are on-device verification steps the reviewer should
+`manual-test-cases.md` (the refreshed copy committed in Step 0b, linked by its
+path in the PR branch) with its priority-order list and unchecked sign-off
+items. These are on-device verification steps the reviewer should
 run after merging:
 ```
 - Sideload build, navigate to home screen, confirm ContentCell renders
@@ -387,6 +426,9 @@ The draft PR is live for [TICKET-ID].
 **Jira:**
   Comment: posted with PR link (no status transition — managed manually)
 
+**Manual test cases:** refreshed via Phase 5 and committed at [path]
+  ([N] added, [N] revised, [N] removed)
+
 **What's next:**
   1. Review the PR description and diff: [PR URL]
   2. Verify the manual QA items on a Roku device after merging
@@ -410,6 +452,8 @@ on GitHub and promote it from draft when ready.
 |-----------|--------|
 | Validation report is 🔴 BLOCKED | Refuse to proceed. Direct human back to Phase 6. |
 | Review report is missing or 🔴 BLOCKED | Refuse to proceed. Direct human back to Phase 4. |
+| Step 0b re-run finds no `manual-test-cases.md` | Run Phase 5 normally to create it, then commit it. If Phase 5 cases were never approved, ask the human to approve them first. |
+| Effort folder is gitignored / outside the repo (Step 0b) | Ask the human where the file should live in the PR. Don't force-add silently. |
 | `git push` fails | Report error. Wait for human to resolve. Do not retry. |
 | `gh` not installed or not authenticated | Stop before creating anything. Tell the human to install `gh` or run `gh auth login`, and give them the PR details (title, `pr-description.md`, branch, base) in case they'd rather open it manually. |
 | CODEOWNERS file missing | Note it. Assign no reviewers automatically. Flag in staging summary that manual reviewer assignment is needed. |
