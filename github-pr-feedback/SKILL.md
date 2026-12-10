@@ -25,7 +25,9 @@ warrants a code change, and makes those changes in the working tree.
 - **Do not post to GitHub** (no `gh pr comment`, `gh pr review`, replies, or
   resolving threads) unless the user explicitly asks in this conversation. Use
   only read-only `gh` calls (`gh pr view`, `gh pr diff`, `gh api` GETs and the
-  GraphQL read query). Never `gh pr checkout`.
+  GraphQL read query). Never `gh pr checkout`. **One exception:** stale
+  Copilot threads (Step 2b) may be replied to and resolved, but only after the
+  user says yes to that specific prompt, and only for the threads they approve.
 - Address feedback on the PR's changes. Don't refactor unrelated code.
 - If the repo has a test suite, add/update tests for your changes and run the
   suite (Step 4b). Don't add test infrastructure to repos that have none.
@@ -66,16 +68,36 @@ warrants a code change, and makes those changes in the working tree.
 
 All calls are read-only. Add `-R <owner>/<repo>` if Step 0 found a mismatch.
 
+Save each fetch to a file in the scratchpad directory, then read the files
+with the Read tool (or a `jq` field selection). **Never truncate `gh` output
+with `head`, `tail`, or `-c N`**: reviews can be long and the newest review is
+last, so truncation hides the latest findings. To shrink output, select fields
+with `--jq`/`jq`, don't cut bytes.
+
 ```bash
+D="<scratchpad>/pr<N>"; mkdir -p "$D"
+
 # Metadata, reviews, and the general conversation
-gh pr view <N> --json number,title,body,author,baseRefName,headRefName,headRefOid,state,isDraft,url,reviewDecision,reviews,comments,files
+gh pr view <N> --json number,title,body,author,baseRefName,headRefName,headRefOid,state,isDraft,url,reviewDecision,reviews,comments,files > "$D/view.json"
 
 # Inline review comments (path, line, diff_hunk, in_reply_to_id, body incl. ```suggestion blocks)
-gh api --paginate repos/{owner}/{repo}/pulls/<N>/comments
+gh api --paginate repos/{owner}/{repo}/pulls/<N>/comments > "$D/inline.json"
 
 # Diff for context
-gh pr diff <N>
+gh pr diff <N> > "$D/diff.patch"
+
+# Every review body in full, oldest first (bot reviews hold findings that have no inline comment)
+jq -r '.reviews[] | "== \(.author.login) \(.submittedAt) \(.state)\n\(.body)\n"' "$D/view.json"
 ```
+
+**Review bodies carry findings that are not inline comments.** Bot reviewers
+(e.g. Copilot) put sections such as "N open issues" and "N previously missed
+issues" in the review body, sometimes with no inline comment or thread at all.
+Read every review body in full and extract each listed item as a feedback item.
+Cross-check the counts: if a review says "3 open issues" or "1 previously
+missed issue", account for that many items (addressed, declined, or already
+fixed in the current code). The review body can also link to a comment that the
+inline-comments endpoint does not return.
 
 Thread resolved/outdated state isn't in the REST output; fetch it with GraphQL
 so you can skip threads that are already resolved:
@@ -86,7 +108,7 @@ query($owner:String!,$repo:String!,$n:Int!){
   repository(owner:$owner,name:$repo){
     pullRequest(number:$n){
       reviewThreads(first:100){
-        nodes{ isResolved isOutdated path line
+        nodes{ id isResolved isOutdated path line
           comments(first:50){ nodes{ databaseId author{login} body } } } } } } }'   -F owner=<owner> -F repo=<repo> -F n=<N>
 ```
 
@@ -165,6 +187,53 @@ Evaluation guidance:
 - The same underlying issue may exist elsewhere in the PR's changes. Fix those
   occurrences too if they're in the PR's diff; mention (don't fix) ones outside it.
 - Prefer the smallest change that fully resolves the concern.
+
+---
+
+## Step 3b — Stale Copilot threads (prompt the user)
+
+Copilot normally auto-resolves its own review threads once the flagged code
+changes. Some linger anyway. After evaluating (Step 3) and making changes
+(Step 4), look for **stale Copilot threads**: threads from the GraphQL result
+that are all of:
+
+- `isResolved: false`, and
+- the first comment's author is Copilot (login contains `copilot`, e.g.
+  `copilot-pull-request-reviewer`, `Copilot`), and
+- the concern is no longer live: `isOutdated: true`, **or** you verified the
+  current code (including your Step 4 edits) already fixes it, **or** a later
+  reply in the thread says it was fixed/withdrawn.
+
+Don't count threads you ✅/🟡 addressed only in the working tree as stale until
+the fix is pushed — Copilot can't re-evaluate uncommitted code. Only include
+those if the fix is already in the PR head (`headRefOid`). Review-body-only
+findings have no thread and can't be resolved; skip them.
+
+If there are none, say nothing and move on. If there are any, **ask the user**
+with `AskUserQuestion` (don't post anything beforehand). List each thread
+(`path:line`, one-line gist, why it's stale) and offer:
+
+- **Comment and resolve all** — reply on each stale thread, then resolve it
+- **Let me pick** — follow up with a multi-select of the threads
+- **Skip** — leave them alone (default if the user doesn't answer)
+
+For each approved thread:
+
+1. Reply with a short note saying why it's stale, e.g. "Addressed in
+   `<short sha>` — <what changed>. Resolving as stale." or "Outdated — the
+   flagged code no longer exists. Resolving as stale." Keep it factual, one or
+   two sentences, no mention of this skill.
+   ```bash
+   gh api -X POST repos/{owner}/{repo}/pulls/<N>/comments/<first_comment_databaseId>/replies -f body='<note>'
+   ```
+2. Resolve the thread using its GraphQL `id`:
+   ```bash
+   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -F id=<threadId>
+   ```
+3. Confirm `isResolved: true` came back. If a call fails (permissions, rate
+   limit), report it and continue with the rest.
+
+Report what was commented/resolved, skipped, or failed in the Step 5 summary.
 
 ---
 
@@ -255,6 +324,9 @@ Addressed: N · Addressed differently: N · Deferred: N · Declined: N · Questi
 ### Needs a human
 - F-4 (⬜ Defer, 55%): <the decision to be made and the options>
 - F-5 (❓ Question): <suggested reply to the reviewer>
+
+### Stale Copilot threads
+<none | commented + resolved: path:line, … | skipped by user | failed: path:line — why>
 
 ### Files modified (uncommitted)
 - path — F-1, F-2

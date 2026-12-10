@@ -278,6 +278,7 @@ This SDLC definition will be decomposed into the following skills:
 | `sdlc-04-roku-code-reviewer` | Phase 4 | Codebase read/write, git diff |
 | `sdlc-05-roku-manual-tests` | Phase 5 | Codebase read, `manual-test-cases.md` authoring |
 | `sdlc-06-roku-test-validator` | Phase 6 | Terminal (repo's build, test runner and linter, per profile) |
+| `sdlc-06a-roku-unit-test-writer` | Phase 6 helper (also standalone) | Codebase read/write, repo test runner (brighttest) |
 | `sdlc-07-github-pr-stager` | Phase 7 | GitHub CLI (`gh`), Atlassian MCP (`addOrEditJiraIssueComment`) |
 | `sdlc-08-checkpoint-gate` | All | Human-in-the-loop approval protocol |
 

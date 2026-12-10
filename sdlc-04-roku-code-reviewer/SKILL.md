@@ -156,6 +156,8 @@ the entry and audit it like the others.
 
 ## Step 3 — Five-axis quality review
 
+**API facts:** when correctness hinges on how a Roku API behaves, check it per `~/.claude/skills/roku-shared/roku-docs.md` (roku-docs MCP) and cite the slug in the finding.
+
 Walk every changed file through the five axes in `04-code-review-and-quality.md`
 (its Step 3 — "Review the Implementation"). Tests don't exist yet at this
 phase — skip the methodology's "Review the Tests First" step; test coverage

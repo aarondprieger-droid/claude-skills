@@ -97,6 +97,12 @@ can run. If the human wants tests in such a repo, that's a separate ticket.
 
 ### 2a. Follow the repo's test conventions
 
+**When the framework is Rooibos/brighttest, run `sdlc-06a-roku-unit-test-writer`
+for 2a–2b** and use the "Unit tests written" summary it returns for the report.
+It covers classification, registration, hosts, writing, and the break-it
+check. The notes below stay as the framework-agnostic fallback and as the
+rules that apply to any repo.
+
 Everything about the tests comes from the profile and the repo itself:
 - **Where and how they're named:** `test.location`, `test.file_pattern`
   (video-roku: `tests/source/<Subject>.spec.bs`; host components and fakes

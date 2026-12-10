@@ -96,6 +96,8 @@ better one, and say why.
 
 ## Step 2 — Scan the codebase for conventions
 
+**API facts:** for any node, field, or `ro*` component the design depends on that you are not sure of, look it up per `~/.claude/skills/roku-shared/roku-docs.md` (roku-docs MCP) and cite the slug in plan.md.
+
 Before designing anything, read the existing code around the change. This
 keeps the plan from introducing inconsistent styles. The profile gives the
 repo-wide picture; the files you read here give the local detail, which wins

@@ -52,6 +52,8 @@ Before touching the codebase, restate the requirement in your own words. Produce
 
 ## Step 3 — Evaluate the codebase
 
+**API facts:** to judge feasibility of a platform capability, check `~/.claude/skills/roku-shared/roku-docs.md` (roku-docs MCP).
+
 Work outward from the requirement to the code. Do this yourself for focused areas; for broad sweeps across many directories, delegate to `Explore` agents (in parallel, one per area) and keep only their conclusions.
 
 ### 3a. Orient in the repo

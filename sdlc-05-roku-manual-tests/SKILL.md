@@ -5,7 +5,8 @@ description: >
   from sdlc-04-roku-code-reviewer and generates manual on-device test cases for the
   ticket — covering every acceptance criterion, the runtime-only ACs the review
   carried forward, the findings fixed in review, and regression risks — and
-  writes them to manual-test-cases.md for the human to run on a Roku. Use this
+  writes them to manual-test-cases.md to be run on a Roku, either by hand or
+  agentically via sdlc-05a-roku-agentic-manual-tests. Use this
   skill whenever the user approves a Phase 4 code review and says anything like
   "write manual test cases", "generate manual tests", "start Phase 5", "QA
   plan", "proceed to manual testing", or approves Checkpoint 4 (code review) with "LGTM" / "approved". A bare
@@ -30,9 +31,35 @@ covers every AC, because nothing else will.
 **Output format:** `05-manual-test-cases-template.md`, modelled on the
 CBSENTAPPS-1627 `manual-test-cases.md`.
 
+**Who runs the cases:** the file is the single source of truth and can be
+executed two ways, with the same format:
+- **Manually** by a human with a device and the build.
+- **Agentically** by `sdlc-05a-roku-agentic-manual-tests`, which sideloads,
+  drives the app over ECP, reads the console on port 8085, uses the
+  `roku-proxy` skill for forced 429/500, edited or delayed responses and
+  request counts, and ticks the boxes it can verify (marked
+  `(agent run <run-id>)`). It hands off to the human for phone activation,
+  QR scans, physical actions and anything needing real accounts, and it
+  writes `test-run-report.md`. A mixed run is normal: the agent does what it
+  can and the human fills in the rest.
+
+So write cases that both can use: exact log lines and strings, explicit
+levers, and each human-only step called out as its own step so it is easy to
+hand off. Don't write "check the logs" without saying which line.
+
+**Pass/fail is per expectation, not per case.** Every bullet under
+**Expected** (including each "Must not") gets its own
+`- [ ] Passed / [ ] Failed` line and a `- comment:` line. The case result is
+derived: all expectations passed = case passed. A tester can then record
+that step 1 held but a "must not" was violated, and the agent can tick only
+the expectations it verified.
+
 **Hard constraints:**
-- This skill **writes test cases; it does not run them.** The human executes
-  them on a device and ticks the result boxes. Leave every result box unchecked.
+- This skill **writes test cases; it does not run them.** A human or
+  `sdlc-05a-roku-agentic-manual-tests` executes them. Leave every result box
+  unchecked and every `comment:` empty.
+- One behaviour per **Expected** bullet, so each can be ticked on its own.
+  Never combine several observations in one bullet.
 - Do not modify source code. The only throwaway edits are ones the cases
   describe for the human ("force active"), clearly marked for revert.
 - Every case must be traceable to an AC, a review finding, or a regression risk.
@@ -170,7 +197,9 @@ Self-check before presenting:
 - [ ] Every AC maps to ≥ 1 case; every runtime-only AC and fixed finding has a case
 - [ ] No case relies on a code detail the Setup section doesn't explain
 - [ ] Log lines / strings match the source
-- [ ] TC numbers are continuous and unique; all result boxes unchecked
+- [ ] TC numbers are continuous and unique; all result boxes unchecked, comments empty
+- [ ] Every Expected / Must-not bullet has its own `Passed / Failed` line and `comment:` line; no case-level blanket pass/fail
+- [ ] Steps only a human can do (phone activation, QR scan, physical action) are explicit, so 5a can hand off cleanly
 - [ ] No placeholder text remains
 
 ---
@@ -187,16 +216,19 @@ Manual test cases written for [TICKET-ID].
 **Review fixes:**     [N]/[M] fixed findings have a regression case
 **Priority cases:**   TC-[a], TC-[b], … (run these first)
 **Needs special setup:** [e.g. mitmproxy rewrite, two devices, signed-out account]
+**Human-only steps:** [e.g. phone activation, QR scan; the rest can be run by 5a]
 
 Full file at: [EFFORT-DIR]/manual-test-cases.md
 
 To approve and proceed to Phase 6 (automated tests & validation), reply: "approved" or "LGTM"
+To run the cases on a device now, run them by hand, or say "run the manual tests" to use sdlc-05a-roku-agentic-manual-tests.
 To request changes, describe what to add, remove, or reword and I'll update and re-present.
 ```
 
 The checkpoint approves **the content of the test cases**, not their
-execution results. Running them on a device can happen in parallel with
-Phase 6; unchecked boxes do not block the pipeline. `sdlc-07-github-pr-stager`
+execution results. Running them (by hand or via
+`sdlc-05a-roku-agentic-manual-tests`) can happen in parallel with Phase 6;
+unchecked boxes do not block the pipeline. `sdlc-07-github-pr-stager`
 carries the file and its sign-off checklist into the PR's Manual QA section.
 
 **Do not proceed to `sdlc-06-roku-test-validator` until the human explicitly approves.**
@@ -221,3 +253,4 @@ Follow `sdlc-08-checkpoint-gate` for approvals, change requests, and ambiguity.
 ## Reference files
 
 - `05-manual-test-cases-template.md` — Canonical `manual-test-cases.md` format and case-writing conventions (read during Step 3)
+- `sdlc-05a-roku-agentic-manual-tests` — runs these cases on a device agentically; its `test_example.md` shows the per-expectation result format filled in

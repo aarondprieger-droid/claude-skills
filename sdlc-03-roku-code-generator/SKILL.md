@@ -96,6 +96,8 @@ git branch -a --list "*<branch-name>*"
 
 ## Step 1 — Execute the file plan
 
+**API facts:** if a step uses a node field, interface, or `ro*` method you are unsure of, verify it per `~/.claude/skills/roku-shared/roku-docs.md` (roku-docs MCP) before writing it. Record a doc/plan conflict as a deviation.
+
 Work through the file list from the plan **in the exact order specified**.
 Order matters — dependencies must exist before the files that use them.
 

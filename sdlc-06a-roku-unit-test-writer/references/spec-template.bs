@@ -1,0 +1,60 @@
+' <TICKET-KEY or "n/a">: <one line on what is under test and why>.
+' Mirrors: tests/source/<NearestNeighbour>.spec.bs (host: <HostName>)
+' <Deterministic-input note if relevant, e.g. every test passes a fixed nowMs, never the clock.>
+'
+' Rules this file follows (delete nothing; they are the repo's, see tests/README.md):
+'   - No comments or blank lines between @it and its @params / function.
+'   - No @only. @it names stay short. @params rows have <= 6 values.
+'   - assertEqual is type-strict (1 <> 1.0).
+namespace tests
+    @SGNode("<HostName>")
+    @suite("<Subject>")
+    class <Subject>Tests extends rooibos.BaseTestSuite
+
+        protected override sub beforeEach()
+            ' Reset everything the code reads or caches so tests are order-independent.
+            ' e.g. m.node.someCache = invalid
+            ' e.g. m.setGlobal("session", { auth: {} })
+        end sub
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        @describe("<functionUnderTest>")
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        ' AC-1: <GIVEN/WHEN/THEN in a few words>
+        @it("returns <x> for <y>")
+        function _()
+            m.assertEqual(<functionUnderTest>(<input>), <expected>)
+        end function
+
+        ' A table of inputs: one row per case.
+        @it("maps each <thing>")
+        @params(<in1>, <out1>)
+        @params(<in2>, <out2>)
+        @params(<in3>, <out3>)
+        function _(input, expected)
+            m.assertEqual(<functionUnderTest>(input), expected)
+        end function
+
+        ' Guard clause: bad input must not crash.
+        @it("returns <safe value> for invalid")
+        function _()
+            m.assertInvalid(<functionUnderTest>(invalid))
+        end function
+
+        ' Regression: <what the review/bug was>. Fails if <the fix> is removed.
+        @it("<behavior that used to break>")
+        function _()
+            m.assertEqual(<functionUnderTest>(<the failing input>), <expected>)
+        end function
+
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+        ' Helpers
+        '+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+        private function fixture(name as string) as string
+            return ReadAsciiFile("pkg:/fixtures/<area>/" + name + ".json")
+        end function
+
+    end class
+end namespace
